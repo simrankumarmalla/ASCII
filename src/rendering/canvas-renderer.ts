@@ -15,10 +15,18 @@ export interface DynamicCellFrame {
   charOverrides?: (string | undefined)[];
 }
 
+export interface PointerAura {
+  x: number; // unzoomed logical px
+  y: number;
+  radius: number;
+  strength: number; // 0..1
+}
+
 export interface RenderOptions {
   zoom?: number;
   dpr?: number;
   dynamicFrame?: DynamicCellFrame | null;
+  pointerAura?: PointerAura | null;
   backgroundEffect?: RevealConfig["backgroundEffect"];
   landmarksOverlay?: FacialLandmarksResult | null;
   showLandmarksOverlay?: boolean;
@@ -109,6 +117,25 @@ export function renderAsciiToCanvas(
     ctx.fillRect(0, 0, layout.width, layout.height);
   }
 
+  // Smooth interactive cursor aura behind ASCII glyphs
+  if (options.pointerAura && options.pointerAura.strength > 0.01) {
+    const ax = options.pointerAura.x * zoom;
+    const ay = options.pointerAura.y * zoom;
+    const ar = Math.max(24, options.pointerAura.radius * zoom);
+    const auraGrad = ctx.createRadialGradient(ax, ay, 0, ax, ay, ar);
+    const alphaPeak = (0.14 * options.pointerAura.strength).toFixed(3);
+    auraGrad.addColorStop(0, `rgba(34, 211, 238, ${alphaPeak})`);
+    auraGrad.addColorStop(0.55, `rgba(34, 197, 94, ${(0.05 * options.pointerAura.strength).toFixed(3)})`);
+    auraGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = auraGrad;
+    ctx.fillRect(
+      Math.max(0, ax - ar),
+      Math.max(0, ay - ar),
+      ar * 2,
+      ar * 2,
+    );
+  }
+
   ctx.font = layout.fontCss;
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
@@ -165,11 +192,9 @@ export function renderAsciiToCanvas(
       const y = baseY + dy;
 
       if (Math.abs(scale - 1) > 0.03) {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.scale(scale, scale);
+        ctx.setTransform(dpr * scale, 0, 0, dpr * scale, x * dpr, y * dpr);
         ctx.fillText(char, 0, 0);
-        ctx.restore();
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       } else {
         ctx.fillText(char, x, y);
       }

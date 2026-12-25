@@ -103,8 +103,10 @@ export class CursorEffectsEngine {
 
     const dt = clamp(dtMs / 1000, 0.004, 0.05);
     const recoverySec = clamp(config.recoveryTimeMs / 1000, 0.12, 3.0);
-    const stiffness = (14 / recoverySec) * config.speed;
-    const damping = Math.exp(-8.5 * dt);
+    // Critically-damped harmonic spring prevents bounce/jitter on recovery
+    const omega = (8.5 / recoverySec) * Math.sqrt(clamp(config.speed, 0.2, 3.0));
+    const stiffness = omega * omega;
+    const damping = Math.exp(-2.0 * omega * dt);
 
     if (this.explosionTimer > 0) {
       this.explosionTimer = Math.max(0, this.explosionTimer - dt * 1.4);
@@ -116,6 +118,8 @@ export class CursorEffectsEngine {
     const radius = Math.max(24, config.radius);
     const radiusSq = radius * radius;
     const intensity = config.intensity;
+    const scaleLerp = 1 - Math.exp(-16 * dt);
+    const glowLerp = 1 - Math.exp(-14 * dt);
 
     for (let row = 0; row < rows; row++) {
       const cy = (row + 0.5) * cellHeight;
@@ -135,58 +139,60 @@ export class CursorEffectsEngine {
 
           if (distSq < radiusSq) {
             const dist = Math.max(1, Math.sqrt(distSq));
-            const falloff = 1 - dist / radius;
+            const u = 1 - dist / radius;
+            // C1-continuous cubic Hermite smoothstep for silky boundary entry/exit
+            const falloff = u * u * (3 - 2 * u);
             const nx = rx / dist;
             const ny = ry / dist;
 
             switch (config.mode) {
               case "attraction":
-                forceX -= nx * falloff * 520 * intensity;
-                forceY -= ny * falloff * 520 * intensity;
+                forceX -= nx * falloff * 1450 * intensity;
+                forceY -= ny * falloff * 1450 * intensity;
                 targetGlow = falloff * 0.65;
                 break;
               case "repulsion":
-                forceX += nx * falloff * 680 * intensity;
-                forceY += ny * falloff * 680 * intensity;
-                targetGlow = falloff * 0.55;
+                forceX += nx * falloff * 1750 * intensity + pointer.vx * falloff * 14;
+                forceY += ny * falloff * 1750 * intensity + pointer.vy * falloff * 14;
+                targetGlow = falloff * 0.58;
                 break;
               case "ripple": {
-                const wave = Math.sin(dist * 0.14 - timeSec * 9 * config.speed);
-                forceX += nx * wave * falloff * 340 * intensity;
-                forceY += ny * wave * falloff * 340 * intensity;
+                const wave = Math.sin(dist * 0.12 - timeSec * 8.5 * config.speed);
+                forceX += nx * wave * falloff * 950 * intensity;
+                forceY += ny * wave * falloff * 950 * intensity;
                 targetScale = 1 + wave * falloff * 0.35 * intensity;
-                targetGlow = Math.max(0, wave * falloff * 0.7);
+                targetGlow = Math.max(0, wave * falloff * 0.72);
                 break;
               }
               case "scattering": {
                 const pseudo = Math.sin(idx * 12.9898) * 43758.5453;
                 const ang = (pseudo - Math.floor(pseudo)) * Math.PI * 2;
-                forceX += (Math.cos(ang) * 580 + pointer.vx * 18) * falloff * intensity;
-                forceY += (Math.sin(ang) * 580 + pointer.vy * 18) * falloff * intensity;
+                forceX += (Math.cos(ang) * 1450 + pointer.vx * 35) * falloff * intensity;
+                forceY += (Math.sin(ang) * 1450 + pointer.vy * 35) * falloff * intensity;
                 targetGlow = falloff * 0.6;
                 break;
               }
               case "glow":
                 targetGlow = falloff * Math.min(1.2, intensity);
-                targetScale = 1 + falloff * 0.18 * intensity;
+                targetScale = 1 + falloff * 0.22 * intensity;
                 break;
               case "magnification":
                 targetScale = 1 + falloff * 0.95 * intensity;
-                forceX += nx * falloff * 140 * intensity;
-                forceY += ny * falloff * 140 * intensity;
-                targetGlow = falloff * 0.4;
+                forceX += nx * falloff * 420 * intensity;
+                forceY += ny * falloff * 420 * intensity;
+                targetGlow = falloff * 0.45;
                 break;
               case "wave": {
-                const w = Math.sin(cx * 0.045 + timeSec * 7 * config.speed);
-                const h = Math.cos(cy * 0.045 + timeSec * 6 * config.speed);
-                forceX += w * falloff * 280 * intensity;
-                forceY += h * falloff * 280 * intensity;
-                targetGlow = falloff * 0.45;
+                const w = Math.sin(cx * 0.045 + timeSec * 6.5 * config.speed);
+                const h = Math.cos(cy * 0.045 + timeSec * 5.8 * config.speed);
+                forceX += w * falloff * 820 * intensity;
+                forceY += h * falloff * 820 * intensity;
+                targetGlow = falloff * 0.48;
                 break;
               }
               case "explosion":
-                // Hover adds gentle charge glow; click triggers full blast below
-                targetGlow = falloff * 0.45;
+                // Hover adds smooth charge glow; click triggers full blast below
+                targetGlow = falloff * 0.5;
                 break;
             }
           }
@@ -199,14 +205,15 @@ export class CursorEffectsEngine {
           const eDist = Math.max(1, Math.hypot(ex, ey));
           const blastRadius = radius * 1.9;
           if (eDist < blastRadius) {
-            const eFall = (1 - eDist / blastRadius) * this.explosionTimer;
-            forceX += (ex / eDist) * eFall * 1850 * intensity;
-            forceY += (ey / eDist) * eFall * 1850 * intensity;
+            const eu = 1 - eDist / blastRadius;
+            const eFall = eu * eu * (3 - 2 * eu) * this.explosionTimer;
+            forceX += (ex / eDist) * eFall * 3600 * intensity;
+            forceY += (ey / eDist) * eFall * 3600 * intensity;
             targetGlow = Math.max(targetGlow, eFall);
           }
         }
 
-        // Spring return toward origin (0, 0)
+        // Critically-damped spring return toward origin (0, 0)
         const curDx = this.dx[idx] ?? 0;
         const curDy = this.dy[idx] ?? 0;
         const springFx = -curDx * stiffness;
@@ -221,9 +228,9 @@ export class CursorEffectsEngine {
         this.dy[idx] = clamp(curDy + nextVy * dt, -260, 260);
 
         const curScale = this.scale[idx] ?? 1;
-        this.scale[idx] = curScale + (targetScale - curScale) * Math.min(1, dt * 14);
+        this.scale[idx] = curScale + (targetScale - curScale) * scaleLerp;
         const curGlow = this.glow[idx] ?? 0;
-        this.glow[idx] = curGlow + (targetGlow - curGlow) * Math.min(1, dt * 12);
+        this.glow[idx] = curGlow + (targetGlow - curGlow) * glowLerp;
         this.alpha[idx] = 1;
       }
     }

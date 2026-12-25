@@ -154,12 +154,12 @@ export const DEFAULT_REVEAL_CONFIG: RevealConfig = {
 };
 
 export const DEFAULT_CURSOR_CONFIG: CursorConfig = {
-  enabled: false,
+  enabled: true,
   mode: "repulsion",
-  radius: 130,
-  intensity: 1.0,
-  speed: 1.2,
-  recoveryTimeMs: 650,
+  radius: 145,
+  intensity: 0.85,
+  speed: 1.25,
+  recoveryTimeMs: 750,
 };
 
 export const DEFAULT_ANIMATION_CONFIG: FacialAnimationConfig = {
@@ -182,6 +182,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   autoSaveEnabled: true,
   reducedMotionOverride: "system",
   showPerformanceHud: true,
+  smoothUiCursor: true,
   defaultColumns: 120,
   maxUploadMb: 35,
 };

@@ -32,6 +32,12 @@ export class AsciiAnimationController {
   private revealActive = false;
   private lastTickTime = 0;
   private pointer: PointerState = { active: false, x: 0, y: 0, vx: 0, vy: 0 };
+  private targetPointer: { active: boolean; x: number; y: number } = {
+    active: false,
+    x: 0,
+    y: 0,
+  };
+  private pointerAuraStrength = 0;
   private context: ControllerFrameContext | null = null;
 
   public startReveal(ctx: ControllerFrameContext): void {
@@ -57,16 +63,15 @@ export class AsciiAnimationController {
   }
 
   public updatePointer(active: boolean, x = 0, y = 0): void {
-    const dx = x - this.pointer.x;
-    const dy = y - this.pointer.y;
-    this.pointer = {
-      active,
-      x,
-      y,
-      vx: active ? dx * 0.25 : 0,
-      vy: active ? dy * 0.25 : 0,
-    };
-    if (active && this.context?.cursorConfig.enabled) {
+    const wasActive = this.targetPointer.active;
+    this.targetPointer = { active, x, y };
+    if (active && !wasActive) {
+      // Snap initial entry coordinate cleanly so there is no sweep from (0, 0)
+      this.pointer = { active: true, x, y, vx: 0, vy: 0 };
+    } else {
+      this.pointer.active = active;
+    }
+    if ((active || this.pointerAuraStrength > 0.01) && this.context?.cursorConfig.enabled) {
       this.ensureLoop();
     }
   }
@@ -133,7 +138,24 @@ export class AsciiAnimationController {
       !ctx.reducedMotion &&
       !ctx.performanceManager.shouldThrottleCursorEffects();
 
-    if (cursorAllowed || !this.cursorEngine.isSettled()) {
+    // Smooth exponential pointer tracking & aura fade across display refresh rates
+    const dtSec = Math.min(0.05, Math.max(0.004, dtMs / 1000));
+    const pointerLerp = 1 - Math.exp(-26 * dtSec);
+    if (this.targetPointer.active) {
+      const prevX = this.pointer.x;
+      const prevY = this.pointer.y;
+      this.pointer.x = prevX + (this.targetPointer.x - prevX) * pointerLerp;
+      this.pointer.y = prevY + (this.targetPointer.y - prevY) * pointerLerp;
+      this.pointer.vx = (this.pointer.x - prevX) / Math.max(0.004, dtSec) * 0.06;
+      this.pointer.vy = (this.pointer.y - prevY) / Math.max(0.004, dtSec) * 0.06;
+      this.pointerAuraStrength = Math.min(1, this.pointerAuraStrength + dtSec * 6.5);
+    } else {
+      this.pointer.vx *= Math.exp(-12 * dtSec);
+      this.pointer.vy *= Math.exp(-12 * dtSec);
+      this.pointerAuraStrength = Math.max(0, this.pointerAuraStrength - dtSec * 4.5);
+    }
+
+    if (cursorAllowed || !this.cursorEngine.isSettled() || this.pointerAuraStrength > 0.01) {
       const curFrame = this.cursorEngine.step(
         ctx.grid.columns,
         ctx.grid.rows,
@@ -145,7 +167,11 @@ export class AsciiAnimationController {
         now / 1000,
       );
 
-      if (!this.cursorEngine.isSettled() || (cursorAllowed && this.pointer.active)) {
+      if (
+        !this.cursorEngine.isSettled() ||
+        (cursorAllowed && this.pointer.active) ||
+        this.pointerAuraStrength > 0.01
+      ) {
         needsNextFrame = true;
       }
 
@@ -168,6 +194,15 @@ export class AsciiAnimationController {
     const renderMs = renderAsciiToCanvas(ctx.canvas, ctx.grid, ctx.settings, {
       zoom: ctx.zoom,
       dynamicFrame: combinedFrame,
+      pointerAura:
+        cursorAllowed && this.pointerAuraStrength > 0.01
+          ? {
+              x: this.pointer.x,
+              y: this.pointer.y,
+              radius: ctx.cursorConfig.radius,
+              strength: this.pointerAuraStrength * Math.min(1.2, ctx.cursorConfig.intensity),
+            }
+          : null,
       backgroundEffect: ctx.revealConfig.backgroundEffect,
       landmarksOverlay: ctx.landmarks,
       showLandmarksOverlay: ctx.showLandmarksOverlay,

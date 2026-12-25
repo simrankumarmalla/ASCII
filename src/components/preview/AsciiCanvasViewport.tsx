@@ -6,6 +6,7 @@ import {
   Eye,
   Maximize2,
   Minimize2,
+  MousePointerClick,
   Move,
   RotateCcw,
   SlidersHorizontal,
@@ -16,7 +17,7 @@ import {
 import { AsciiAnimationController } from "@/animation/animation-controller";
 import { useStudio } from "@/context/StudioProvider";
 import { computeCanvasLogicalSize } from "@/rendering/canvas-renderer";
-import type { WorkspaceViewMode } from "@/types/ascii";
+import type { CursorEffectMode, WorkspaceViewMode } from "@/types/ascii";
 
 interface AsciiCanvasViewportProps {
   onOpenFullscreen?: () => void;
@@ -37,6 +38,7 @@ export function AsciiCanvasViewport({
     revealTriggerCount,
     triggerRevealPlayback,
     cursorConfig,
+    updateCursorConfig,
     landmarks,
     showLandmarksOverlay,
     performanceManager,
@@ -151,8 +153,10 @@ export function AsciiCanvasViewport({
     const canvas = canvasRef.current;
     if (!canvas) return { x: 0, y: 0 };
     const rect = canvas.getBoundingClientRect();
-    const x = (clientX - rect.left) / Math.max(0.1, activeZoom);
-    const y = (clientY - rect.top) / Math.max(0.1, activeZoom);
+    const scaleX = rect.width > 0 ? logicalSize.width / rect.width : 1;
+    const scaleY = rect.height > 0 ? logicalSize.height / rect.height : 1;
+    const x = ((clientX - rect.left) * scaleX) / Math.max(0.1, activeZoom);
+    const y = ((clientY - rect.top) * scaleY) / Math.max(0.1, activeZoom);
     return { x, y };
   };
 
@@ -266,6 +270,44 @@ export function AsciiCanvasViewport({
                 Replay Reveal
               </button>
             )}
+
+            <div className="flex items-center rounded-lg border border-slate-800 bg-black/50 overflow-hidden">
+              <button
+                type="button"
+                onClick={() => updateCursorConfig({ enabled: !cursorConfig.enabled })}
+                title="Toggle interactive ASCII cursor effect"
+                className={`inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium transition ${
+                  cursorConfig.enabled
+                    ? "bg-cyan-500/20 text-cyan-300"
+                    : "text-slate-400 hover:text-zinc-200"
+                }`}
+              >
+                <MousePointerClick className="h-3 w-3" />
+                <span className="hidden sm:inline">Cursor</span>
+              </button>
+              <select
+                aria-label="Quick cursor effect mode"
+                value={cursorConfig.enabled ? cursorConfig.mode : "none"}
+                onChange={(e) => {
+                  const val = e.target.value as CursorEffectMode;
+                  updateCursorConfig({
+                    mode: val,
+                    enabled: val !== "none",
+                  });
+                }}
+                className="border-l border-slate-800 bg-transparent px-1.5 py-1 text-[11px] text-slate-200 focus:outline-none"
+              >
+                <option value="repulsion" className="bg-[#0b0e14]">Repulsion</option>
+                <option value="attraction" className="bg-[#0b0e14]">Attraction</option>
+                <option value="ripple" className="bg-[#0b0e14]">Ripple</option>
+                <option value="wave" className="bg-[#0b0e14]">Wave</option>
+                <option value="glow" className="bg-[#0b0e14]">Glow</option>
+                <option value="magnification" className="bg-[#0b0e14]">Magnify</option>
+                <option value="scattering" className="bg-[#0b0e14]">Scatter</option>
+                <option value="explosion" className="bg-[#0b0e14]">Explosion</option>
+                <option value="none" className="bg-[#0b0e14]">Off</option>
+              </select>
+            </div>
 
             {cursorConfig.enabled && (
               <button

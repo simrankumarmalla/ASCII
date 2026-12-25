@@ -306,6 +306,7 @@ export interface AppSettings {
   autoSaveEnabled: boolean;
   reducedMotionOverride: "system" | "reduce" | "allow";
   showPerformanceHud: boolean;
+  smoothUiCursor: boolean;
   defaultColumns: number;
   maxUploadMb: number;
 }

@@ -213,19 +213,23 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
           onPointerMove={(e) => {
             if (!cursorConfig.enabled || dragging || !canvasRef.current) return;
             const rect = canvasRef.current.getBoundingClientRect();
+            const sx = rect.width > 0 ? logical.width / rect.width : 1;
+            const sy = rect.height > 0 ? logical.height / rect.height : 1;
             controllerRef.current?.updatePointer(
               true,
-              (e.clientX - rect.left) / Math.max(0.1, zoom),
-              (e.clientY - rect.top) / Math.max(0.1, zoom),
+              ((e.clientX - rect.left) * sx) / Math.max(0.1, zoom),
+              ((e.clientY - rect.top) * sy) / Math.max(0.1, zoom),
             );
           }}
           onPointerLeave={() => controllerRef.current?.updatePointer(false, 0, 0)}
           onClick={(e) => {
             if (!cursorConfig.enabled || !canvasRef.current) return;
             const rect = canvasRef.current.getBoundingClientRect();
+            const sx = rect.width > 0 ? logical.width / rect.width : 1;
+            const sy = rect.height > 0 ? logical.height / rect.height : 1;
             controllerRef.current?.triggerExplosion(
-              (e.clientX - rect.left) / Math.max(0.1, zoom),
-              (e.clientY - rect.top) / Math.max(0.1, zoom),
+              ((e.clientX - rect.left) * sx) / Math.max(0.1, zoom),
+              ((e.clientY - rect.top) * sy) / Math.max(0.1, zoom),
             );
           }}
           style={{ width: `${logical.width}px`, height: `${logical.height}px` }}

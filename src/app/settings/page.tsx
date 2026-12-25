@@ -165,6 +165,16 @@ export default function SettingsPage() {
           </label>
 
           <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-3 py-2.5">
+            <span className="text-slate-200">Smooth UI Trailing Cursor Glow</span>
+            <input
+              type="checkbox"
+              checked={appSettings.smoothUiCursor}
+              onChange={(e) => updateAppSettings({ smoothUiCursor: e.target.checked })}
+              className="accent-cyan-400"
+            />
+          </label>
+
+          <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-3 py-2.5">
             <span className="text-slate-200">Reduced Motion Preference</span>
             <select
               value={appSettings.reducedMotionOverride}

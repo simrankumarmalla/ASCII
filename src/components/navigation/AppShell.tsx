@@ -16,6 +16,7 @@ import {
   Terminal,
   X,
 } from "lucide-react";
+import { SmoothCursorOverlay } from "@/components/common/SmoothCursorOverlay";
 import { WorkspaceLockOverlay } from "@/components/common/WorkspaceLockOverlay";
 import { useStudio } from "@/context/StudioProvider";
 
@@ -236,6 +237,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <WorkspaceLockOverlay />
+      <SmoothCursorOverlay />
     </div>
   );
 }

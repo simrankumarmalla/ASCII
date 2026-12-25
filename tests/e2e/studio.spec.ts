@@ -101,7 +101,7 @@ test.describe("ASCII STUDIO End-to-End Verification", () => {
     await expect(page.getByText(/chars \(standard\)/)).toBeVisible();
 
     // Test algorithm change & live column update
-    await page.locator("select").first().selectOption("dithering");
+    await page.getByLabel("Conversion Algorithm").selectOption("dithering");
     await expect(page.getByText(/chars \(dithering\)/)).toBeVisible();
 
     await page.getByRole("button", { name: "160", exact: true }).click();
@@ -145,7 +145,10 @@ test.describe("ASCII STUDIO End-to-End Verification", () => {
 
     await exportDialog.getByRole("button", { name: "Close export dialog" }).click();
 
-    // Test Reveal & Cursor FX controls
+    // Test quick Cursor FX selector & Reveal controls
+    await page.getByLabel("Quick cursor effect mode").selectOption("ripple");
+    await canvas.hover();
+    await page.getByRole("button", { name: "Reassemble" }).click();
     await page.getByRole("button", { name: "FX", exact: true }).click();
     await page.getByRole("button", { name: "Play Reveal" }).click();
     await page.getByLabel("Enable interactive cursor effects").check();
