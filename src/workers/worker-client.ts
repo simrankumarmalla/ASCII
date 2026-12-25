@@ -10,7 +10,7 @@ import type { WorkerConvertRequest, WorkerConvertResponse } from "@/workers/asci
 
 interface PendingJob {
   resolve: (result: AsciiGridResult) => void;
-  reject: (error: Error) => void;
+  reject: (error: Error & { needsImage?: boolean }) => void;
 }
 
 class AsciiWorkerClient {
@@ -19,6 +19,9 @@ class AsciiWorkerClient {
   private nextId = 1;
   private latestIssuedId = 0;
   private pending = new Map<number, PendingJob>();
+  private lastRgbaRef: Uint8ClampedArray | null = null;
+  private currentImageKey = "";
+  private imageSeq = 0;
 
   private ensureWorker(): Worker | null {
     if (this.workerFailed || typeof Worker === "undefined") {
@@ -34,7 +37,11 @@ class AsciiWorkerClient {
           this.pending.delete(msg.id);
 
           if (!msg.ok || !msg.result) {
-            job.reject(new Error(msg.error ?? "ASCII conversion worker failed."));
+            const err = new Error(msg.error ?? "ASCII conversion worker failed.") as Error & {
+              needsImage?: boolean;
+            };
+            err.needsImage = msg.needsImage;
+            job.reject(err);
             return;
           }
 
@@ -56,6 +63,7 @@ class AsciiWorkerClient {
         };
         this.worker.onerror = () => {
           this.workerFailed = true;
+          this.lastRgbaRef = null;
           this.worker?.terminate();
           this.worker = null;
           for (const [, job] of this.pending) {
@@ -73,6 +81,17 @@ class AsciiWorkerClient {
 
   public isUsingWorker(): boolean {
     return !this.workerFailed && typeof Worker !== "undefined";
+  }
+
+  private runDispatch(
+    worker: Worker,
+    request: WorkerConvertRequest,
+    transferables: Transferable[],
+  ): Promise<AsciiGridResult> {
+    return new Promise<AsciiGridResult>((resolve, reject) => {
+      this.pending.set(request.id, { resolve, reject });
+      worker.postMessage(request, transferables);
+    });
   }
 
   public async convert(
@@ -106,23 +125,70 @@ class AsciiWorkerClient {
       return { result, jobId, isLatest: jobId === this.latestIssuedId };
     }
 
-    try {
-      const copyBuffer = new Uint8ClampedArray(rgba).buffer;
-      const request: WorkerConvertRequest = {
-        id: jobId,
-        rgbaBuffer: copyBuffer,
-        width,
-        height,
-        settings,
-        glyphMetrics,
-        landmarks,
-        measuredAspectRatio,
-      };
+    const needsImageUpload = this.lastRgbaRef !== rgba;
+    if (needsImageUpload) {
+      this.lastRgbaRef = rgba;
+      this.currentImageKey = `img-${++this.imageSeq}`;
+    }
 
-      const result = await new Promise<AsciiGridResult>((resolve, reject) => {
-        this.pending.set(jobId, { resolve, reject });
-        worker.postMessage(request, [copyBuffer]);
-      });
+    try {
+      let result: AsciiGridResult;
+      if (needsImageUpload) {
+        const copyBuffer = new Uint8ClampedArray(rgba).buffer;
+        result = await this.runDispatch(
+          worker,
+          {
+            id: jobId,
+            imageKey: this.currentImageKey,
+            rgbaBuffer: copyBuffer,
+            width,
+            height,
+            settings,
+            glyphMetrics,
+            landmarks,
+            measuredAspectRatio,
+          },
+          [copyBuffer],
+        );
+      } else {
+        try {
+          result = await this.runDispatch(
+            worker,
+            {
+              id: jobId,
+              imageKey: this.currentImageKey,
+              settings,
+              glyphMetrics,
+              landmarks,
+              measuredAspectRatio,
+            },
+            [],
+          );
+        } catch (err) {
+          if ((err as { needsImage?: boolean }).needsImage) {
+            const retryId = this.nextId++;
+            this.latestIssuedId = retryId;
+            const copyBuffer = new Uint8ClampedArray(rgba).buffer;
+            result = await this.runDispatch(
+              worker,
+              {
+                id: retryId,
+                imageKey: this.currentImageKey,
+                rgbaBuffer: copyBuffer,
+                width,
+                height,
+                settings,
+                glyphMetrics,
+                landmarks,
+                measuredAspectRatio,
+              },
+              [copyBuffer],
+            );
+          } else {
+            throw err;
+          }
+        }
+      }
 
       return { result, jobId, isLatest: jobId === this.latestIssuedId };
     } catch {
@@ -143,6 +209,7 @@ class AsciiWorkerClient {
   public dispose(): void {
     this.worker?.terminate();
     this.worker = null;
+    this.lastRgbaRef = null;
     this.pending.clear();
   }
 }

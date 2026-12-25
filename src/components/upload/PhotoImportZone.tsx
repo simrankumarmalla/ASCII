@@ -11,7 +11,8 @@ interface PhotoImportZoneProps {
 }
 
 export function PhotoImportZone({ compact = false, onImported }: PhotoImportZoneProps) {
-  const { importFiles, importClipboardBlob, loadSample, isImporting } = useStudio();
+  const { importFiles, importClipboardBlob, loadSample, isImporting, setStatusBanner } =
+    useStudio();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -24,6 +25,7 @@ export function PhotoImportZone({ compact = false, onImported }: PhotoImportZone
 
   const handlePasteAction = useCallback(async () => {
     if (typeof navigator === "undefined" || !navigator.clipboard?.read) {
+      setStatusBanner("Use Ctrl+V to paste an image directly from your clipboard.");
       return;
     }
     try {
@@ -37,10 +39,11 @@ export function PhotoImportZone({ compact = false, onImported }: PhotoImportZone
           return;
         }
       }
+      setStatusBanner("No image found in clipboard. Copy an image first or press Ctrl+V.");
     } catch {
-      // Clipboard read requires user permission or image data
+      setStatusBanner("Clipboard access blocked by browser — try pressing Ctrl+V anywhere on the page.");
     }
-  }, [importClipboardBlob, onImported]);
+  }, [importClipboardBlob, onImported, setStatusBanner]);
 
   useEffect(() => {
     const onPaste = async (e: ClipboardEvent) => {

@@ -85,15 +85,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {/* Right Document Status & Quick Lock */}
           <div className="flex items-center gap-2 shrink-0">
             {activeImage ? (
-              <span className="hidden sm:inline-block max-w-[180px] truncate rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] text-zinc-300">
-                {activeImage.meta.name}
-              </span>
-            ) : (
               <Link
                 href="/editor"
-                className="hidden sm:inline-flex items-center rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-white transition"
+                className="hidden sm:inline-block max-w-[180px] truncate rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] text-zinc-300 hover:border-white/20 hover:text-white transition"
               >
-                Open Editor
+                {activeImage.meta.name}
+              </Link>
+            ) : (
+              <Link
+                href="/#how-to-use"
+                className="hidden sm:inline-flex items-center rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.07] transition"
+              >
+                How to Use
               </Link>
             )}
 

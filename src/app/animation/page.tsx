@@ -70,6 +70,7 @@ export default function AnimationStudioPage() {
   const [liveFps, setLiveFps] = useState(0);
   const [exportingGif, setExportingGif] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [useEstimatedFallback, setUseEstimatedFallback] = useState(true);
 
   // Downsampled working portrait buffer so per-frame mesh warp + ASCII conversion hits 30-60 FPS cleanly
@@ -178,6 +179,7 @@ export default function AnimationStudioPage() {
     if (!workingBuffer) return;
     setExportingGif(true);
     setExportProgress(0);
+    setExportError(null);
     try {
       const fps = 12;
       const dur = Math.min(4, Math.max(1.5, animationConfig.loopDurationSec * 0.5));
@@ -216,6 +218,8 @@ export default function AnimationStudioPage() {
         onProgress: setExportProgress,
       });
       setStatusBanner("Exported animated portrait GIF.");
+    } catch (err) {
+      setExportError(err instanceof Error ? err.message : "Failed to encode animated GIF.");
     } finally {
       setExportingGif(false);
     }
@@ -260,6 +264,12 @@ export default function AnimationStudioPage() {
           )}
         </div>
       </div>
+
+      {exportError && (
+        <div role="alert" className="rounded-xl border border-rose-500/35 bg-rose-500/10 p-3 text-xs text-rose-200">
+          {exportError}
+        </div>
+      )}
 
       {!activeImage ? (
         <div className="mx-auto max-w-2xl py-6">

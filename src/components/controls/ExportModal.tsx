@@ -37,6 +37,12 @@ const FORMATS: Array<{ id: ExportFormat; label: string; note: string }> = [
 ];
 
 export function ExportModal({ open, onClose }: ExportModalProps) {
+  const { grid } = useStudio();
+  if (!open || !grid) return null;
+  return <ExportModalInner onClose={onClose} />;
+}
+
+function ExportModalInner({ onClose }: { onClose: () => void }) {
   const {
     grid,
     settings,
@@ -66,7 +72,7 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!open || !grid) return null;
+  if (!grid) return null;
 
   const parsedW = customWidth.trim() ? Math.max(64, Math.min(4096, Number(customWidth))) : null;
   const parsedH = customHeight.trim() ? Math.max(64, Math.min(4096, Number(customHeight))) : null;

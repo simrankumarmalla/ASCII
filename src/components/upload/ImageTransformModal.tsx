@@ -26,13 +26,19 @@ const CROP_PRESETS: Array<{ label: string; ratio: number | null }> = [
 ];
 
 export function ImageTransformModal({ open, onClose }: ImageTransformModalProps) {
+  const { activeImage } = useStudio();
+  if (!open || !activeImage) return null;
+  return <ImageTransformModalInner onClose={onClose} />;
+}
+
+function ImageTransformModalInner({ onClose }: { onClose: () => void }) {
   const { activeImage, transform, updateTransform, resetTransform } = useStudio();
   const [cropX, setCropX] = useState(() => Math.round((transform.crop?.x ?? 0) * 100));
   const [cropY, setCropY] = useState(() => Math.round((transform.crop?.y ?? 0) * 100));
   const [cropW, setCropW] = useState(() => Math.round((transform.crop?.width ?? 1) * 100));
   const [cropH, setCropH] = useState(() => Math.round((transform.crop?.height ?? 1) * 100));
 
-  if (!open || !activeImage) return null;
+  if (!activeImage) return null;
 
   const applyCropValues = (nx: number, ny: number, nw: number, nh: number) => {
     const safeW = Math.max(10, Math.min(100 - nx, nw));

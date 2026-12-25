@@ -3,9 +3,10 @@ import type { AsciiSettings, FacialLandmarksResult, GlyphMetric } from "@/types/
 
 export interface WorkerConvertRequest {
   id: number;
-  rgbaBuffer: ArrayBuffer;
-  width: number;
-  height: number;
+  imageKey: string;
+  rgbaBuffer?: ArrayBuffer;
+  width?: number;
+  height?: number;
   settings: AsciiSettings;
   glyphMetrics?: GlyphMetric[];
   landmarks?: FacialLandmarksResult | null;
@@ -15,6 +16,7 @@ export interface WorkerConvertRequest {
 export interface WorkerConvertResponse {
   id: number;
   ok: boolean;
+  needsImage?: boolean;
   error?: string;
   result?: {
     columns: number;
@@ -32,14 +34,36 @@ export interface WorkerConvertResponse {
   };
 }
 
+let cachedKey = "";
+let cachedRgba: Uint8ClampedArray | null = null;
+let cachedWidth = 0;
+let cachedHeight = 0;
+
 self.onmessage = (event: MessageEvent<WorkerConvertRequest>) => {
   const req = event.data;
   try {
-    const rgba = new Uint8ClampedArray(req.rgbaBuffer);
+    if (req.rgbaBuffer && req.width && req.height) {
+      cachedKey = req.imageKey;
+      cachedRgba = new Uint8ClampedArray(req.rgbaBuffer);
+      cachedWidth = req.width;
+      cachedHeight = req.height;
+    }
+
+    if (!cachedRgba || cachedKey !== req.imageKey) {
+      const missing: WorkerConvertResponse = {
+        id: req.id,
+        ok: false,
+        needsImage: true,
+        error: "Worker cache miss; resending image buffer.",
+      };
+      (self as unknown as Worker).postMessage(missing);
+      return;
+    }
+
     const converted = convertPixelsToAscii({
-      rgba,
-      width: req.width,
-      height: req.height,
+      rgba: cachedRgba,
+      width: cachedWidth,
+      height: cachedHeight,
       settings: req.settings,
       glyphMetrics: req.glyphMetrics,
       landmarks: req.landmarks,

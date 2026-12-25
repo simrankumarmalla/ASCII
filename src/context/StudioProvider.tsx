@@ -246,13 +246,20 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
   // Keep refs for debounced conversion & cleanup
   const batchRef = useRef<ImportedImageItem[]>([]);
+  const settingsRef = useRef<AsciiSettings>(settings);
   const conversionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const conversionSeqRef = useRef(0);
+  const immediateNextConvertRef = useRef(false);
+  const lastHistoryPushRef = useRef(0);
   const lastActivityRef = useRef<number>(0);
 
   useEffect(() => {
     batchRef.current = batchImages;
   }, [batchImages]);
+
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
 
   const refreshStorageLists = useCallback(async () => {
     try {
@@ -482,7 +489,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       } else {
         conversionTimerRef.current = setTimeout(() => {
           void run();
-        }, 65);
+        }, 16);
       }
     },
     [performanceManager],
@@ -490,7 +497,9 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!transformedPixels) return;
-    triggerConversion(transformedPixels, settings, landmarks, false);
+    const isImmediate = immediateNextConvertRef.current;
+    immediateNextConvertRef.current = false;
+    triggerConversion(transformedPixels, settings, landmarks, isImmediate);
   }, [transformedPixels, settings, landmarks, triggerConversion]);
 
   // Autosave draft periodically when active image/settings change
@@ -529,29 +538,31 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       setTransform(DEFAULT_IMAGE_TRANSFORM);
       setProjectName(first.meta.name.replace(/\.[^/.]+$/, "") || "Untitled Study");
 
-      // Store thumbnail in recent images IndexedDB
-      for (const item of items.slice(0, 4)) {
-        try {
-          const thumbCanvas = document.createElement("canvas");
-          const bmp = await createImageBitmap(item.blob);
-          const scale = Math.min(1, 180 / Math.max(bmp.width, bmp.height));
-          thumbCanvas.width = Math.max(1, Math.round(bmp.width * scale));
-          thumbCanvas.height = Math.max(1, Math.round(bmp.height * scale));
-          const ctx = thumbCanvas.getContext("2d");
-          ctx?.drawImage(bmp, 0, 0, thumbCanvas.width, thumbCanvas.height);
-          bmp.close();
-          await saveRecentImage({
-            id: item.meta.id,
-            meta: item.meta,
-            blob: item.blob,
-            thumbnailDataUrl: thumbCanvas.toDataURL("image/jpeg", 0.75),
-            createdAt: Date.now(),
-          });
-        } catch {
-          // Non-fatal if recent image persistence fails
+      // Persist lightweight recent thumbnails asynchronously so editor transition stays instant
+      void (async () => {
+        for (const item of items.slice(0, 4)) {
+          try {
+            const thumbCanvas = document.createElement("canvas");
+            const bmp = await createImageBitmap(item.blob);
+            const scale = Math.min(1, 180 / Math.max(bmp.width, bmp.height));
+            thumbCanvas.width = Math.max(1, Math.round(bmp.width * scale));
+            thumbCanvas.height = Math.max(1, Math.round(bmp.height * scale));
+            const ctx = thumbCanvas.getContext("2d");
+            ctx?.drawImage(bmp, 0, 0, thumbCanvas.width, thumbCanvas.height);
+            bmp.close();
+            await saveRecentImage({
+              id: item.meta.id,
+              meta: item.meta,
+              blob: item.blob,
+              thumbnailDataUrl: thumbCanvas.toDataURL("image/jpeg", 0.75),
+              createdAt: Date.now(),
+            });
+          } catch {
+            // Non-fatal if recent image persistence fails
+          }
         }
-      }
-      void refreshStorageLists();
+        void refreshStorageLists();
+      })();
     },
     [refreshStorageLists],
   );
@@ -672,19 +683,25 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       patch: Partial<AsciiSettings>,
       options: { recordHistory?: boolean; immediate?: boolean } = {},
     ) => {
-      setSettings((prev) => {
-        const next = { ...prev, ...patch };
-        if (options.recordHistory !== false) {
+      const prev = settingsRef.current;
+      const next = { ...prev, ...patch };
+      settingsRef.current = next;
+
+      if (options.recordHistory !== false) {
+        const now = Date.now();
+        // Coalesce rapid slider ticks within 350ms so Undo jumps meaningfully
+        if (options.immediate || now - lastHistoryPushRef.current > 350) {
+          lastHistoryPushRef.current = now;
           setHistoryPast((past) => [...past.slice(-(MAX_HISTORY - 1)), prev]);
           setHistoryFuture([]);
         }
-        if (options.immediate && transformedPixels) {
-          triggerConversion(transformedPixels, next, landmarks, true);
-        }
-        return next;
-      });
+      }
+      if (options.immediate) {
+        immediateNextConvertRef.current = true;
+      }
+      setSettings(next);
     },
-    [landmarks, transformedPixels, triggerConversion],
+    [],
   );
 
   const applyPreset = useCallback(
@@ -713,24 +730,26 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   }, [appSettings.defaultColumns, updateSettings]);
 
   const undo = useCallback(() => {
-    setHistoryPast((past) => {
-      if (past.length === 0) return past;
-      const previous = past[past.length - 1]!;
-      setHistoryFuture((fut) => [settings, ...fut.slice(0, MAX_HISTORY - 1)]);
-      setSettings(previous);
-      return past.slice(0, -1);
-    });
-  }, [settings]);
+    if (historyPast.length === 0) return;
+    const previous = historyPast[historyPast.length - 1]!;
+    const current = settingsRef.current;
+    settingsRef.current = previous;
+    immediateNextConvertRef.current = true;
+    setHistoryPast((past) => past.slice(0, -1));
+    setHistoryFuture((fut) => [current, ...fut.slice(0, MAX_HISTORY - 1)]);
+    setSettings(previous);
+  }, [historyPast]);
 
   const redo = useCallback(() => {
-    setHistoryFuture((fut) => {
-      if (fut.length === 0) return fut;
-      const next = fut[0]!;
-      setHistoryPast((past) => [...past.slice(-(MAX_HISTORY - 1)), settings]);
-      setSettings(next);
-      return fut.slice(1);
-    });
-  }, [settings]);
+    if (historyFuture.length === 0) return;
+    const next = historyFuture[0]!;
+    const current = settingsRef.current;
+    settingsRef.current = next;
+    immediateNextConvertRef.current = true;
+    setHistoryFuture((fut) => fut.slice(1));
+    setHistoryPast((past) => [...past.slice(-(MAX_HISTORY - 1)), current]);
+    setSettings(next);
+  }, [historyFuture]);
 
   const updateTransform = useCallback((patch: Partial<ImageTransform>) => {
     setTransform((prev) => ({ ...prev, ...patch }));

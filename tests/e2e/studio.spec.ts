@@ -91,6 +91,7 @@ test.describe("ASCII STUDIO End-to-End Verification", () => {
 
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Transform Images Into ASCII Art." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How to Use ASCII STUDIO" })).toBeVisible();
 
     // Load Studio Portrait sample and navigate to Editor
     await page.getByRole("button", { name: "Try Sample Image" }).click();
@@ -155,9 +156,13 @@ test.describe("ASCII STUDIO End-to-End Verification", () => {
     await canvas.hover();
     await page.getByRole("button", { name: "Reassemble" }).click();
 
-    // Navigate via SPA header to Gallery and verify IndexedDB persistence across reload
+    // Navigate via SPA header to Gallery and verify IndexedDB persistence, Duplicate, and Delete
     await page.getByRole("link", { name: "Gallery" }).first().click();
     await page.waitForURL("**/gallery");
+    await expect(page.getByText("Saved Projects (1)")).toBeVisible();
+    await page.getByRole("button", { name: /Duplicate/i }).first().click();
+    await expect(page.getByText("Saved Projects (2)")).toBeVisible();
+    await page.getByRole("button", { name: /Delete/i }).first().click();
     await expect(page.getByText("Saved Projects (1)")).toBeVisible();
 
     // Verify Animation Studio renders and plays frames via SPA navigation
