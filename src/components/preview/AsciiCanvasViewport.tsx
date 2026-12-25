@@ -35,6 +35,7 @@ export function AsciiCanvasViewport({
     grid,
     settings,
     revealConfig,
+    updateRevealConfig,
     revealTriggerCount,
     triggerRevealPlayback,
     cursorConfig,
@@ -308,6 +309,20 @@ export function AsciiCanvasViewport({
                 <option value="none" className="bg-[#0b0e14]">Off</option>
               </select>
             </div>
+
+            <button
+              type="button"
+              onClick={() => updateRevealConfig({ movingFonts: !revealConfig.movingFonts })}
+              title="Toggle kinetic moving fonts"
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                revealConfig.movingFonts
+                  ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-300"
+                  : "border-white/[0.08] bg-[#090a0d] text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" />
+              <span>Moving Fonts</span>
+            </button>
 
             {cursorConfig.enabled && (
               <button

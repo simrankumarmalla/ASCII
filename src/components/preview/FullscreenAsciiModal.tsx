@@ -25,8 +25,8 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
   const {
     grid,
     settings,
-    updateSettings,
     revealConfig,
+    updateRevealConfig,
     cursorConfig,
     updateCursorConfig,
     landmarks,
@@ -305,24 +305,23 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
             className={`rounded-lg border px-2.5 py-1.5 ${
               cursorConfig.enabled
                 ? "border-cyan-400 bg-cyan-500/15 text-cyan-300"
-                : "border-slate-700 text-slate-300"
+                : "border-white/15 text-zinc-300"
             }`}
           >
             Cursor FX: {cursorConfig.enabled ? "On" : "Off"}
           </button>
 
-          <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-2 py-1">
-            <span className="text-[11px] text-slate-400">BG</span>
-            <input
-              type="color"
-              aria-label="Fullscreen background color"
-              value={settings.backgroundColor}
-              onChange={(e) =>
-                updateSettings({ backgroundColor: e.target.value }, { recordHistory: false })
-              }
-              className="h-5 w-6 cursor-pointer bg-transparent border-0 p-0"
-            />
-          </label>
+          <button
+            type="button"
+            onClick={() => updateRevealConfig({ movingFonts: !revealConfig.movingFonts })}
+            className={`rounded-lg border px-2.5 py-1.5 ${
+              revealConfig.movingFonts
+                ? "border-cyan-400 bg-cyan-500/15 text-cyan-300"
+                : "border-white/15 text-zinc-300"
+            }`}
+          >
+            Moving Fonts: {revealConfig.movingFonts ? "On" : "Off"}
+          </button>
 
           {!nativeFsActive && (
             <button

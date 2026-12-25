@@ -10,7 +10,9 @@ import {
   Sliders,
   Sparkles,
   Type,
+  Waves,
 } from "lucide-react";
+import { StudioSlider } from "@/components/common/StudioSlider";
 import { useStudio } from "@/context/StudioProvider";
 import {
   BUILT_IN_STYLE_PRESETS,
@@ -18,6 +20,7 @@ import {
   COLOR_PALETTES,
   COLUMN_PRESETS,
   FONT_FAMILY_MAP,
+  SKIN_TONE_PRESETS,
 } from "@/core/presets";
 import type {
   CharacterRampId,
@@ -26,59 +29,18 @@ import type {
   ConversionAlgorithm,
   CursorEffectMode,
   FontFamilyId,
+  MovingFontsStyle,
   RevealConfig,
   RevealDirection,
   RevealEasing,
   RevealMode,
+  SkinTonePresetId,
 } from "@/types/ascii";
 
 type TabId = "style" | "tone" | "fx";
 
 interface EditorControlsSidebarProps {
   onOpenPresets?: () => void;
-}
-
-interface SliderRowProps {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  unit?: string;
-  onChange: (value: number) => void;
-  title?: string;
-}
-
-function SliderRow({
-  label,
-  value,
-  min,
-  max,
-  step = 1,
-  unit = "",
-  onChange,
-  title,
-}: SliderRowProps) {
-  return (
-    <label className="block space-y-1.5" title={title}>
-      <div className="flex items-center justify-between text-[11px]">
-        <span className="text-zinc-300">{label}</span>
-        <span className="font-mono-studio text-zinc-400">
-          {Number.isInteger(step) ? value : value.toFixed(2)}
-          {unit}
-        </span>
-      </div>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="studio-slider w-full"
-      />
-    </label>
-  );
 }
 
 const QUICK_PRESET_IDS = [
@@ -96,13 +58,6 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
     updateSettings,
     applyPreset,
     grid,
-    landmarks,
-    isDetectingLandmarks,
-    runFacialDetection,
-    showLandmarksOverlay,
-    setShowLandmarksOverlay,
-    appSettings,
-    updateAppSettings,
     revealConfig,
     updateRevealConfig,
     triggerRevealPlayback,
@@ -127,6 +82,29 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
     { id: "tone", label: "Tone", icon: Sliders },
     { id: "fx", label: "Effects", icon: Sparkles },
   ];
+
+  const selectSkinPreset = (presetId: SkinTonePresetId) => {
+    if (presetId === "original") {
+      updateSettings(
+        {
+          skinTonePreset: "original",
+          skinToneStrength: 0,
+        },
+        { immediate: true },
+      );
+      return;
+    }
+    const preset = SKIN_TONE_PRESETS[presetId];
+    updateSettings(
+      {
+        skinTonePreset: presetId,
+        skinToneColor: presetId === "custom" ? settings.skinToneColor : preset.color,
+        skinToneStrength: Math.max(55, settings.skinToneStrength || 70),
+        colorMode: settings.colorMode === "monochrome" ? "original" : settings.colorMode,
+      },
+      { immediate: true },
+    );
+  };
 
   return (
     <aside
@@ -209,7 +187,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                 )}
               </div>
 
-              <SliderRow
+              <StudioSlider
                 label="Character Width (Columns)"
                 value={settings.columns}
                 min={20}
@@ -439,7 +417,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
               </button>
 
               {showAdvancedGrid && (
-                <div className="mt-3 space-y-3">
+                <div className="mt-3 space-y-3.5">
                   <label className="block">
                     <span className="text-zinc-300 block mb-1">Font Family</span>
                     <select
@@ -460,7 +438,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                     </select>
                   </label>
 
-                  <SliderRow
+                  <StudioSlider
                     label="Font Size"
                     value={settings.fontSize}
                     min={6}
@@ -469,14 +447,14 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                     unit="px"
                     onChange={(v) => updateSettings({ fontSize: v })}
                   />
-                  <SliderRow
+                  <StudioSlider
                     label="Character Density Bias"
                     value={settings.characterDensity}
                     min={-50}
                     max={50}
                     onChange={(v) => updateSettings({ characterDensity: v })}
                   />
-                  <SliderRow
+                  <StudioSlider
                     label="Letter Spacing"
                     value={settings.letterSpacing}
                     min={-2}
@@ -485,7 +463,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                     unit="px"
                     onChange={(v) => updateSettings({ letterSpacing: v })}
                   />
-                  <SliderRow
+                  <StudioSlider
                     label="Line Spacing"
                     value={settings.lineSpacing}
                     min={0.75}
@@ -494,7 +472,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                     unit="×"
                     onChange={(v) => updateSettings({ lineSpacing: v })}
                   />
-                  <SliderRow
+                  <StudioSlider
                     label="Character Opacity"
                     value={settings.characterOpacity}
                     min={0.1}
@@ -519,7 +497,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                   </label>
 
                   {!settings.autoAspectRatio && (
-                    <SliderRow
+                    <StudioSlider
                       label="Character Rows"
                       value={settings.rows}
                       min={10}
@@ -529,7 +507,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                     />
                   )}
 
-                  <SliderRow
+                  <StudioSlider
                     label="Aspect Ratio Calibration"
                     value={settings.aspectRatioCorrection}
                     min={0.4}
@@ -538,26 +516,24 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                     onChange={(v) => updateSettings({ aspectRatioCorrection: v })}
                   />
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <SliderRow
-                      label="Cell Width (0=auto)"
-                      value={settings.cellWidthOverride}
-                      min={0}
-                      max={28}
-                      step={0.5}
-                      unit="px"
-                      onChange={(v) => updateSettings({ cellWidthOverride: v })}
-                    />
-                    <SliderRow
-                      label="Cell Height (0=auto)"
-                      value={settings.cellHeightOverride}
-                      min={0}
-                      max={36}
-                      step={0.5}
-                      unit="px"
-                      onChange={(v) => updateSettings({ cellHeightOverride: v })}
-                    />
-                  </div>
+                  <StudioSlider
+                    label="Cell Width (0=auto)"
+                    value={settings.cellWidthOverride}
+                    min={0}
+                    max={28}
+                    step={0.5}
+                    unit="px"
+                    onChange={(v) => updateSettings({ cellWidthOverride: v })}
+                  />
+                  <StudioSlider
+                    label="Cell Height (0=auto)"
+                    value={settings.cellHeightOverride}
+                    min={0}
+                    max={36}
+                    step={0.5}
+                    unit="px"
+                    onChange={(v) => updateSettings({ cellHeightOverride: v })}
+                  />
 
                   <label className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#090a0d] px-3 py-2">
                     <span className="text-zinc-300">Transparent Canvas</span>
@@ -594,33 +570,124 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
         {tab === "tone" && (
           <div className="space-y-4">
             <div className="space-y-3.5">
-              <SliderRow
+              <StudioSlider
                 label="Brightness"
                 value={settings.brightness}
                 min={-100}
                 max={100}
                 onChange={(v) => updateSettings({ brightness: v })}
               />
-              <SliderRow
+              <StudioSlider
                 label="Contrast"
                 value={settings.contrast}
                 min={-95}
                 max={100}
                 onChange={(v) => updateSettings({ contrast: v })}
               />
-              <SliderRow
+              <StudioSlider
                 label="Sharpness"
                 value={settings.sharpness}
                 min={0}
                 max={100}
                 onChange={(v) => updateSettings({ sharpness: v })}
               />
-              <SliderRow
+              <StudioSlider
                 label="Saturation"
                 value={settings.saturation}
                 min={-100}
                 max={100}
                 onChange={(v) => updateSettings({ saturation: v })}
+              />
+            </div>
+
+            {/* Skin Tone Customization */}
+            <div className="space-y-3 border-t border-white/[0.07] pt-3.5">
+              <div className="flex items-center justify-between">
+                <span className="font-medium text-zinc-200">Portrait Skin Tone</span>
+                <span className="text-[10px] text-zinc-400">
+                  {SKIN_TONE_PRESETS[settings.skinTonePreset]?.label ?? "Custom"}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5">
+                {(
+                  Object.entries(SKIN_TONE_PRESETS) as Array<
+                    [SkinTonePresetId, { label: string; color: string }]
+                  >
+                )
+                  .filter(([id]) => id !== "custom")
+                  .map(([id, spec]) => {
+                    const active = settings.skinTonePreset === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => selectSkinPreset(id)}
+                        className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[10px] transition ${
+                          active
+                            ? "border-cyan-400 bg-cyan-500/15 text-white"
+                            : "border-white/[0.08] bg-[#090a0d] text-zinc-300 hover:border-white/20"
+                        }`}
+                      >
+                        <span
+                          className="h-3 w-3 rounded-full shrink-0 border border-white/25"
+                          style={{
+                            background:
+                              id === "original"
+                                ? "linear-gradient(135deg, #52525b 45%, #a1a1aa 55%)"
+                                : spec.color,
+                          }}
+                        />
+                        <span className="truncate">{spec.label}</span>
+                      </button>
+                    );
+                  })}
+
+                <label
+                  className={`flex items-center justify-between rounded-lg border px-2 py-1 text-[10px] cursor-pointer ${
+                    settings.skinTonePreset === "custom"
+                      ? "border-cyan-400 bg-cyan-500/15 text-white"
+                      : "border-white/[0.08] bg-[#090a0d] text-zinc-300 hover:border-white/20"
+                  }`}
+                >
+                  <span>Custom</span>
+                  <input
+                    type="color"
+                    aria-label="Custom skin tone color"
+                    value={settings.skinToneColor}
+                    onChange={(e) =>
+                      updateSettings({
+                        skinTonePreset: "custom",
+                        skinToneColor: e.target.value,
+                        skinToneStrength: Math.max(55, settings.skinToneStrength || 70),
+                        colorMode:
+                          settings.colorMode === "monochrome"
+                            ? "original"
+                            : settings.colorMode,
+                      })
+                    }
+                    className="h-4 w-5 cursor-pointer border-0 bg-transparent p-0"
+                  />
+                </label>
+              </div>
+
+              {settings.skinTonePreset !== "original" && (
+                <StudioSlider
+                  label="Skin Tone Blend"
+                  value={settings.skinToneStrength}
+                  min={0}
+                  max={100}
+                  unit="%"
+                  onChange={(v) => updateSettings({ skinToneStrength: v })}
+                />
+              )}
+
+              <StudioSlider
+                label="Skin Warmth & Glow"
+                value={settings.skinToneWarmth}
+                min={-30}
+                max={30}
+                onChange={(v) => updateSettings({ skinToneWarmth: v })}
               />
             </div>
 
@@ -640,7 +707,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
 
               {showPrecisionTone && (
                 <div className="mt-3 space-y-3.5">
-                  <SliderRow
+                  <StudioSlider
                     label="Gamma"
                     value={settings.gamma}
                     min={0.25}
@@ -648,7 +715,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                     step={0.05}
                     onChange={(v) => updateSettings({ gamma: v })}
                   />
-                  <SliderRow
+                  <StudioSlider
                     label="Exposure"
                     value={settings.exposure}
                     min={-2.0}
@@ -657,21 +724,21 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                     unit=" EV"
                     onChange={(v) => updateSettings({ exposure: v })}
                   />
-                  <SliderRow
+                  <StudioSlider
                     label="Noise Reduction"
                     value={settings.noiseReduction}
                     min={0}
                     max={100}
                     onChange={(v) => updateSettings({ noiseReduction: v })}
                   />
-                  <SliderRow
+                  <StudioSlider
                     label="Edge Sensitivity"
                     value={settings.edgeSensitivity}
                     min={0}
                     max={100}
                     onChange={(v) => updateSettings({ edgeSensitivity: v })}
                   />
-                  <SliderRow
+                  <StudioSlider
                     label="Dithering Strength"
                     value={settings.ditheringStrength}
                     min={0}
@@ -686,8 +753,57 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
 
         {tab === "fx" && (
           <>
-            {/* Interactive Cursor */}
+            {/* Moving Fonts */}
             <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
+                  <Waves className="h-3.5 w-3.5 text-cyan-400" />
+                  Moving Fonts
+                </span>
+                <input
+                  type="checkbox"
+                  aria-label="Enable moving fonts"
+                  checked={revealConfig.movingFonts}
+                  onChange={(e) =>
+                    updateRevealConfig({ movingFonts: e.target.checked })
+                  }
+                  className="accent-cyan-400"
+                />
+              </div>
+
+              <label className="block">
+                <span className="text-zinc-400 block mb-1">Motion Style</span>
+                <select
+                  aria-label="Moving fonts style"
+                  value={revealConfig.movingFontsStyle}
+                  onChange={(e) =>
+                    updateRevealConfig({
+                      movingFontsStyle: e.target.value as MovingFontsStyle,
+                      movingFonts: true,
+                    })
+                  }
+                  className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2.5 py-2 text-zinc-100"
+                >
+                  <option value="wave">Flowing Wave</option>
+                  <option value="pulse">Rhythmic Pulse</option>
+                  <option value="float">Gentle Drift</option>
+                  <option value="shimmer">Light Shimmer</option>
+                </select>
+              </label>
+
+              <StudioSlider
+                label="Moving Fonts Speed"
+                value={revealConfig.movingFontsSpeed}
+                min={0.3}
+                max={2.5}
+                step={0.1}
+                unit="×"
+                onChange={(v) => updateRevealConfig({ movingFontsSpeed: v })}
+              />
+            </div>
+
+            {/* Interactive Cursor */}
+            <div className="space-y-3 border-t border-white/[0.07] pt-3.5">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
                   <MousePointerClick className="h-3.5 w-3.5 text-cyan-400" />
@@ -726,7 +842,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                 </select>
               </label>
 
-              <SliderRow
+              <StudioSlider
                 label="Radius"
                 value={cursorConfig.radius}
                 min={40}
@@ -735,7 +851,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                 unit="px"
                 onChange={(v) => updateCursorConfig({ radius: v })}
               />
-              <SliderRow
+              <StudioSlider
                 label="Strength"
                 value={cursorConfig.intensity}
                 min={0.2}
@@ -743,7 +859,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                 step={0.1}
                 onChange={(v) => updateCursorConfig({ intensity: v })}
               />
-              <SliderRow
+              <StudioSlider
                 label="Spring Speed"
                 value={cursorConfig.speed}
                 min={0.3}
@@ -752,7 +868,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                 unit="×"
                 onChange={(v) => updateCursorConfig({ speed: v })}
               />
-              <SliderRow
+              <StudioSlider
                 label="Recovery Time"
                 value={cursorConfig.recoveryTimeMs}
                 min={150}
@@ -809,7 +925,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                 </select>
               </label>
 
-              <SliderRow
+              <StudioSlider
                 label="Duration"
                 value={revealConfig.durationMs}
                 min={600}
@@ -818,7 +934,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                 unit="ms"
                 onChange={(v) => updateRevealConfig({ durationMs: v })}
               />
-              <SliderRow
+              <StudioSlider
                 label="Character Speed"
                 value={revealConfig.characterSpeed}
                 min={0.4}
@@ -827,7 +943,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                 unit="×"
                 onChange={(v) => updateRevealConfig({ characterSpeed: v })}
               />
-              <SliderRow
+              <StudioSlider
                 label="Particle Density"
                 value={revealConfig.particleDensity}
                 min={0.2}
@@ -890,29 +1006,12 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
               </label>
             </div>
 
-            {/* Portrait Enhancement & Face Landmarks */}
+            {/* Simplified Portrait Enhancement */}
             <div className="space-y-2.5 border-t border-white/[0.07] pt-3.5">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
-                  <ScanFace className="h-3.5 w-3.5 text-cyan-400" />
-                  Portrait Focus
-                </span>
-                <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                    landmarks.source === "mediapipe"
-                      ? "bg-cyan-500/20 text-cyan-300"
-                      : landmarks.source === "estimated"
-                        ? "bg-amber-500/20 text-amber-300"
-                        : "bg-white/[0.06] text-zinc-400"
-                  }`}
-                >
-                  {landmarks.source === "mediapipe"
-                    ? "Detected (478pt)"
-                    : landmarks.source === "estimated"
-                      ? "Estimated"
-                      : "Standard"}
-                </span>
-              </div>
+              <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
+                <ScanFace className="h-3.5 w-3.5 text-cyan-400" />
+                Portrait Detail Boost
+              </span>
 
               <label className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#090a0d] px-3 py-2">
                 <span className="text-zinc-300">Enhance Eyes, Nose & Lips</span>
@@ -930,7 +1029,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
               </label>
 
               {settings.portraitEnhancement && (
-                <SliderRow
+                <StudioSlider
                   label="Portrait Detail Strength"
                   value={settings.portraitStrength}
                   min={0}
@@ -938,43 +1037,6 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
                   onChange={(v) => updateSettings({ portraitStrength: v })}
                 />
               )}
-
-              <label className="flex items-start gap-2 rounded-lg border border-white/[0.07] bg-[#090a0d] p-2.5">
-                <input
-                  type="checkbox"
-                  checked={appSettings.enableFacialLandmarks}
-                  onChange={(e) =>
-                    updateAppSettings({ enableFacialLandmarks: e.target.checked })
-                  }
-                  className="accent-cyan-400 mt-0.5"
-                />
-                <span className="text-[11px] text-zinc-400 leading-relaxed">
-                  Use MediaPipe Face Landmarker (~3.8MB model download; photos stay 100% local).
-                </span>
-              </label>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={isDetectingLandmarks}
-                  onClick={() => void runFacialDetection({ allowEstimateFallback: true })}
-                  className="flex-1 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.08] disabled:opacity-50"
-                >
-                  {isDetectingLandmarks ? "Scanning..." : "Detect Features"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowLandmarksOverlay(!showLandmarksOverlay)}
-                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
-                    showLandmarksOverlay
-                      ? "border-cyan-400 bg-cyan-500/15 text-cyan-200"
-                      : "border-white/[0.1] text-zinc-300"
-                  }`}
-                >
-                  Overlay
-                </button>
-              </div>
-              <p className="text-[10px] text-zinc-500 leading-relaxed">{landmarks.message}</p>
             </div>
           </>
         )}

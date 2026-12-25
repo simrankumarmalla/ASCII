@@ -1,4 +1,5 @@
 import { CursorEffectsEngine, type PointerState } from "@/animation/cursor-effects";
+import { MovingFontsEngine } from "@/animation/moving-fonts";
 import { RevealEngine } from "@/animation/reveal-engine";
 import { renderAsciiToCanvas, type DynamicCellFrame } from "@/rendering/canvas-renderer";
 import { computeRenderCellMetrics } from "@/rendering/glyph-cache";
@@ -27,6 +28,7 @@ export interface ControllerFrameContext {
 export class AsciiAnimationController {
   private revealEngine = new RevealEngine();
   private cursorEngine = new CursorEffectsEngine();
+  private movingFontsEngine = new MovingFontsEngine();
   private rafId: number | null = null;
   private revealStartTime = 0;
   private revealActive = false;
@@ -54,10 +56,16 @@ export class AsciiAnimationController {
 
   public updateContext(ctx: ControllerFrameContext): void {
     const prevGrid = this.context?.grid;
+    const prevMoving = this.context?.revealConfig.movingFonts;
     this.context = ctx;
-    if (!this.revealActive && (!ctx.cursorConfig.enabled || this.cursorEngine.isSettled())) {
+    const movingActive = ctx.revealConfig.movingFonts && !ctx.reducedMotion;
+    if (
+      !this.revealActive &&
+      !movingActive &&
+      (!ctx.cursorConfig.enabled || this.cursorEngine.isSettled())
+    ) {
       this.renderStatic(ctx);
-    } else if (prevGrid !== ctx.grid) {
+    } else if (prevGrid !== ctx.grid || prevMoving !== ctx.revealConfig.movingFonts || movingActive) {
       this.ensureLoop();
     }
   }
@@ -130,6 +138,31 @@ export class AsciiAnimationController {
         this.revealActive = false;
       } else {
         needsNextFrame = true;
+      }
+    }
+
+    const movingFontsAllowed = ctx.revealConfig.movingFonts && !ctx.reducedMotion;
+    if (movingFontsAllowed) {
+      const mfFrame = this.movingFontsEngine.evaluate(
+        ctx.grid,
+        ctx.revealConfig.movingFontsStyle,
+        ctx.revealConfig.movingFontsSpeed,
+        now / 1000,
+      );
+      needsNextFrame = true;
+      if (combinedFrame) {
+        for (let i = 0; i < combinedFrame.dx.length; i++) {
+          combinedFrame.dx[i] = (combinedFrame.dx[i] ?? 0) + (mfFrame.dx[i] ?? 0);
+          combinedFrame.dy[i] = (combinedFrame.dy[i] ?? 0) + (mfFrame.dy[i] ?? 0);
+          combinedFrame.scale[i] = (combinedFrame.scale[i] ?? 1) * (mfFrame.scale[i] ?? 1);
+          combinedFrame.alpha[i] = (combinedFrame.alpha[i] ?? 1) * (mfFrame.alpha[i] ?? 1);
+          combinedFrame.glow[i] = Math.max(
+            combinedFrame.glow[i] ?? 0,
+            mfFrame.glow[i] ?? 0,
+          );
+        }
+      } else {
+        combinedFrame = mfFrame;
       }
     }
 

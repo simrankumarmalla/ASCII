@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { RevealEngine } from "@/animation/reveal-engine";
+import { StudioSlider } from "@/components/common/StudioSlider";
 import { useStudio } from "@/context/StudioProvider";
 import { FONT_FAMILY_MAP } from "@/core/presets";
 import { exportBatchZip } from "@/export/batch-exporter";
@@ -328,21 +329,15 @@ function ExportModalInner({ onClose }: { onClose: () => void }) {
           )}
 
           {(format === "png" || format === "jpg") && (
-            <label className="block">
-              <span className="flex justify-between text-slate-300 mb-1">
-                <span>Resolution Scale</span>
-                <span>{scale}×</span>
-              </span>
-              <input
-                type="range"
-                min={1}
-                max={4}
-                step={1}
-                value={scale}
-                onChange={(e) => setScale(Number(e.target.value))}
-                className="studio-slider w-full"
-              />
-            </label>
+            <StudioSlider
+              label="Resolution Scale"
+              value={scale}
+              min={1}
+              max={4}
+              step={1}
+              unit="×"
+              onChange={(v) => setScale(v)}
+            />
           )}
 
           {format === "png" && (
@@ -358,55 +353,37 @@ function ExportModalInner({ onClose }: { onClose: () => void }) {
           )}
 
           {format === "jpg" && (
-            <label className="block">
-              <span className="flex justify-between text-slate-300 mb-1">
-                <span>JPEG Quality</span>
-                <span>{Math.round(jpgQuality * 100)}%</span>
-              </span>
-              <input
-                type="range"
-                min={0.3}
-                max={1.0}
-                step={0.02}
-                value={jpgQuality}
-                onChange={(e) => setJpgQuality(Number(e.target.value))}
-                className="studio-slider w-full"
-              />
-            </label>
+            <StudioSlider
+              label="JPEG Quality"
+              value={Math.round(jpgQuality * 100)}
+              min={30}
+              max={100}
+              step={2}
+              unit="%"
+              onChange={(v) => setJpgQuality(v / 100)}
+            />
           )}
 
           {format === "gif" && (
             <>
-              <label className="block">
-                <span className="flex justify-between text-slate-300 mb-1">
-                  <span>Frame Rate</span>
-                  <span>{gifFps} FPS</span>
-                </span>
-                <input
-                  type="range"
-                  min={4}
-                  max={24}
-                  step={1}
-                  value={gifFps}
-                  onChange={(e) => setGifFps(Number(e.target.value))}
-                  className="studio-slider w-full"
-                />
-              </label>
-              <label className="block">
-                <span className="flex justify-between text-slate-300 mb-1">
-                  <span>Duration</span>
-                  <span>{gifDurationSec.toFixed(1)}s</span>
-                </span>
-                <input
-                  type="range"
-                  min={1}
-                  max={4}
-                  step={0.5}
-                  value={gifDurationSec}
-                  onChange={(e) => setGifDurationSec(Number(e.target.value))}
-                  className="studio-slider w-full"
-                />
-              </label>
+              <StudioSlider
+                label="Frame Rate"
+                value={gifFps}
+                min={4}
+                max={24}
+                step={1}
+                unit=" FPS"
+                onChange={(v) => setGifFps(v)}
+              />
+              <StudioSlider
+                label="Duration"
+                value={gifDurationSec}
+                min={1}
+                max={4}
+                step={0.5}
+                unit="s"
+                onChange={(v) => setGifDurationSec(v)}
+              />
               <label className="flex items-center gap-2 sm:col-span-2 rounded-lg border border-slate-800 bg-black/40 px-3 py-2">
                 <input
                   type="checkbox"

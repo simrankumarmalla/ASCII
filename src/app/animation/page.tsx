@@ -13,6 +13,7 @@ import {
   Square,
 } from "lucide-react";
 import { deformPortraitFrame } from "@/animation/facial-animation";
+import { StudioSlider } from "@/components/common/StudioSlider";
 import { PhotoImportZone } from "@/components/upload/PhotoImportZone";
 import { useStudio } from "@/context/StudioProvider";
 import { convertPixelsToAscii } from "@/core/ascii-engine";
@@ -56,8 +57,6 @@ export default function AnimationStudioPage() {
     animationConfig,
     updateAnimationConfig,
     landmarks,
-    runFacialDetection,
-    isDetectingLandmarks,
     loadSample,
     effectiveReducedMotion,
     projectName,
@@ -71,7 +70,6 @@ export default function AnimationStudioPage() {
   const [exportingGif, setExportingGif] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [exportError, setExportError] = useState<string | null>(null);
-  const [useEstimatedFallback, setUseEstimatedFallback] = useState(true);
 
   // Downsampled working portrait buffer so per-frame mesh warp + ASCII conversion hits 30-60 FPS cleanly
   const workingBuffer = useMemo(() => {
@@ -86,16 +84,15 @@ export default function AnimationStudioPage() {
 
   const effectiveLandmarks = useMemo(() => {
     if (landmarks.source === "mediapipe") return landmarks;
-    if (useEstimatedFallback && workingBuffer) {
+    if (workingBuffer) {
       return estimatePortraitLandmarks(
         workingBuffer.rgba,
         workingBuffer.width,
         workingBuffer.height,
-        "Using estimated portrait anchors (procedural mesh mode). Enable MediaPipe in Engine/Settings for 478-point landmark detection.",
       );
     }
     return landmarks;
-  }, [landmarks, useEstimatedFallback, workingBuffer]);
+  }, [landmarks, workingBuffer]);
 
   const renderAtElapsed = useCallback(
     (elapsedSec: number) => {
@@ -324,18 +321,7 @@ export default function AnimationStudioPage() {
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 text-[11px] font-mono-studio text-slate-400">
-                <span
-                  className={`rounded px-2 py-0.5 ${
-                    effectiveLandmarks.source === "mediapipe"
-                      ? "bg-cyan-500/15 text-cyan-300"
-                      : "bg-amber-500/15 text-amber-300"
-                  }`}
-                >
-                  {effectiveLandmarks.source === "mediapipe"
-                    ? "Detected Landmarks"
-                    : "Estimated Procedural Anchors"}
-                </span>
+              <div className="flex items-center gap-2 text-[11px] font-mono-studio text-zinc-400">
                 <span>{animationConfig.playing && animationConfig.enabled ? `${liveFps} FPS` : "Paused"}</span>
               </div>
             </div>
@@ -348,102 +334,52 @@ export default function AnimationStudioPage() {
               />
             </div>
 
-            <div className="flex items-start gap-2 border-t border-slate-800 bg-[#0a0c11] px-4 py-2.5 text-[11px] text-slate-400">
+            <div className="flex items-start gap-2 border-t border-white/[0.07] bg-[#0a0c10] px-4 py-2.5 text-[11px] text-zinc-400">
               <Info className="h-4 w-4 text-cyan-400 shrink-0 mt-0.5" />
               <p>
-                <strong className="text-slate-200">Procedural Mesh Mode:</strong> A static photograph
-                does not contain unseen 3D head angles or hidden facial frames. Animation Studio
-                applies smooth 2D landmark-guided warping to preserve identity without calling external AI servers.
+                Portrait animation runs 100% locally in your browser using smooth facial motion warping.
               </p>
             </div>
           </div>
 
           {/* Animation Controls Sidebar */}
-          <div className="rounded-2xl border border-slate-800 bg-[#0b0e14] p-4 space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#101217] p-4 space-y-4 text-xs">
+            <div className="flex items-center justify-between border-b border-white/[0.07] pb-3">
               <span className="font-semibold text-zinc-100 flex items-center gap-1.5">
                 <ScanFace className="h-4 w-4 text-cyan-400" />
-                Landmark & Motion Controls
+                Motion Controls
               </span>
-              <button
-                type="button"
-                disabled={isDetectingLandmarks}
-                onClick={() => void runFacialDetection({ allowEstimateFallback: true })}
-                className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[11px] text-cyan-300 hover:bg-cyan-500/20"
-              >
-                {isDetectingLandmarks ? "Detecting..." : "Scan Face"}
-              </button>
             </div>
 
-            <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-3 py-2">
-              <span className="text-slate-300">Allow Estimated Anchor Fallback</span>
-              <input
-                type="checkbox"
-                checked={useEstimatedFallback}
-                onChange={(e) => setUseEstimatedFallback(e.target.checked)}
-                className="accent-cyan-400"
-              />
-            </label>
+            <StudioSlider
+              label="Motion Intensity"
+              value={animationConfig.intensity}
+              min={0}
+              max={2}
+              step={0.05}
+              unit="×"
+              onChange={(v) => updateAnimationConfig({ intensity: v })}
+            />
 
-            <label className="block space-y-1">
-              <div className="flex justify-between text-slate-300">
-                <span>Motion Intensity</span>
-                <span className="font-mono-studio text-cyan-300">
-                  {animationConfig.intensity.toFixed(2)}×
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={2}
-                step={0.05}
-                value={animationConfig.intensity}
-                onChange={(e) =>
-                  updateAnimationConfig({ intensity: Number(e.target.value) })
-                }
-                className="studio-slider w-full"
-              />
-            </label>
+            <StudioSlider
+              label="Animation Speed"
+              value={animationConfig.speed}
+              min={0.2}
+              max={3.0}
+              step={0.1}
+              unit="×"
+              onChange={(v) => updateAnimationConfig({ speed: v })}
+            />
 
-            <label className="block space-y-1">
-              <div className="flex justify-between text-slate-300">
-                <span>Animation Speed</span>
-                <span className="font-mono-studio text-cyan-300">
-                  {animationConfig.speed.toFixed(2)}×
-                </span>
-              </div>
-              <input
-                type="range"
-                min={0.2}
-                max={3.0}
-                step={0.1}
-                value={animationConfig.speed}
-                onChange={(e) =>
-                  updateAnimationConfig({ speed: Number(e.target.value) })
-                }
-                className="studio-slider w-full"
-              />
-            </label>
-
-            <label className="block space-y-1">
-              <div className="flex justify-between text-slate-300">
-                <span>Loop Cycle Duration</span>
-                <span className="font-mono-studio text-cyan-300">
-                  {animationConfig.loopDurationSec}s
-                </span>
-              </div>
-              <input
-                type="range"
-                min={2}
-                max={12}
-                step={0.5}
-                value={animationConfig.loopDurationSec}
-                onChange={(e) =>
-                  updateAnimationConfig({ loopDurationSec: Number(e.target.value) })
-                }
-                className="studio-slider w-full"
-              />
-            </label>
+            <StudioSlider
+              label="Loop Cycle Duration"
+              value={animationConfig.loopDurationSec}
+              min={2}
+              max={12}
+              step={0.5}
+              unit="s"
+              onChange={(v) => updateAnimationConfig({ loopDurationSec: v })}
+            />
 
             <div className="space-y-2 border-t border-slate-800 pt-3">
               <span className="font-medium text-slate-200 block">Animated Regions</span>

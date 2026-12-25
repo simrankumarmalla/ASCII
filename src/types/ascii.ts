@@ -58,6 +58,16 @@ export interface ImageTransform {
   gifFrameIndex: number;
 }
 
+export type SkinTonePresetId =
+  | "original"
+  | "fair"
+  | "light"
+  | "medium"
+  | "tan"
+  | "brown"
+  | "deep"
+  | "custom";
+
 export interface AsciiSettings {
   // Resolution
   columns: number;
@@ -77,6 +87,12 @@ export interface AsciiSettings {
   noiseReduction: number; // 0..100
   edgeSensitivity: number; // 0..100
   ditheringStrength: number; // 0..100
+
+  // Skin tone customization
+  skinTonePreset: SkinTonePresetId;
+  skinToneColor: string;
+  skinToneStrength: number; // 0..100
+  skinToneWarmth: number; // -30..30
 
   // Character customization
   fontFamily: FontFamilyId;
@@ -179,6 +195,8 @@ export type RevealEasing =
 
 export type RevealDirection = "forward" | "reverse" | "center-out" | "edges-in";
 
+export type MovingFontsStyle = "wave" | "pulse" | "float" | "shimmer";
+
 export interface RevealConfig {
   mode: RevealMode;
   durationMs: number; // 600..8000
@@ -189,6 +207,9 @@ export interface RevealConfig {
   delayMs: number; // 0..2000
   easing: RevealEasing;
   backgroundEffect: "none" | "scanlines" | "grid" | "phosphor";
+  movingFonts: boolean;
+  movingFontsStyle: MovingFontsStyle;
+  movingFontsSpeed: number; // 0.3..2.5
 }
 
 export type CursorEffectMode =

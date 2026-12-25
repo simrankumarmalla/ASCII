@@ -8,8 +8,23 @@ import type {
   FontFamilyId,
   ImageTransform,
   RevealConfig,
+  SkinTonePresetId,
   StylePreset,
 } from "@/types/ascii";
+
+export const SKIN_TONE_PRESETS: Record<
+  SkinTonePresetId,
+  { label: string; color: string }
+> = {
+  original: { label: "Original", color: "transparent" },
+  fair: { label: "Porcelain", color: "#f4cfc4" },
+  light: { label: "Warm Ivory", color: "#ecc1a1" },
+  medium: { label: "Golden", color: "#d8a074" },
+  tan: { label: "Olive Tan", color: "#b8825a" },
+  brown: { label: "Caramel", color: "#8d5a3b" },
+  deep: { label: "Espresso", color: "#543424" },
+  custom: { label: "Custom", color: "#d8a074" },
+};
 
 export const CHARACTER_RAMPS: Record<Exclude<CharacterRampId, "custom">, string> = {
   default: " .:-=+*#%@",
@@ -108,6 +123,11 @@ export const DEFAULT_ASCII_SETTINGS: AsciiSettings = {
   edgeSensitivity: 45,
   ditheringStrength: 65,
 
+  skinTonePreset: "original",
+  skinToneColor: "#d8a074",
+  skinToneStrength: 0,
+  skinToneWarmth: 0,
+
   fontFamily: "jetbrains-mono",
   fontSize: 11,
   rampId: "default",
@@ -151,6 +171,9 @@ export const DEFAULT_REVEAL_CONFIG: RevealConfig = {
   delayMs: 0,
   easing: "easeOutCubic",
   backgroundEffect: "none",
+  movingFonts: false,
+  movingFontsStyle: "wave",
+  movingFontsSpeed: 1.0,
 };
 
 export const DEFAULT_CURSOR_CONFIG: CursorConfig = {

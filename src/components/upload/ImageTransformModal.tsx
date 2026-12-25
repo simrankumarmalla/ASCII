@@ -9,6 +9,7 @@ import {
   RotateCw,
   X,
 } from "lucide-react";
+import { StudioSlider } from "@/components/common/StudioSlider";
 import { useStudio } from "@/context/StudioProvider";
 import type { CropRect } from "@/types/ascii";
 
@@ -187,21 +188,17 @@ function ImageTransformModalInner({ onClose }: { onClose: () => void }) {
                 </button>
               </div>
 
-              <label className="block pt-1">
-                <span className="flex justify-between text-slate-400 mb-1">
-                  <span>Fine Angle</span>
-                  <span>{transform.fineRotation}°</span>
-                </span>
-                <input
-                  type="range"
+              <div className="pt-1">
+                <StudioSlider
+                  label="Fine Angle"
+                  value={transform.fineRotation}
                   min={-45}
                   max={45}
                   step={1}
-                  value={transform.fineRotation}
-                  onChange={(e) => updateTransform({ fineRotation: Number(e.target.value) })}
-                  className="studio-slider w-full"
+                  unit="°"
+                  onChange={(v) => updateTransform({ fineRotation: v })}
                 />
-              </label>
+              </div>
             </div>
 
             {/* Crop Presets & Manual bounds */}
@@ -219,51 +216,39 @@ function ImageTransformModalInner({ onClose }: { onClose: () => void }) {
                   </button>
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <label>
-                  <span className="text-slate-400">Left ({cropX}%)</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={80}
-                    value={cropX}
-                    onChange={(e) => applyCropValues(Number(e.target.value), cropY, cropW, cropH)}
-                    className="studio-slider w-full mt-1"
-                  />
-                </label>
-                <label>
-                  <span className="text-slate-400">Top ({cropY}%)</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={80}
-                    value={cropY}
-                    onChange={(e) => applyCropValues(cropX, Number(e.target.value), cropW, cropH)}
-                    className="studio-slider w-full mt-1"
-                  />
-                </label>
-                <label>
-                  <span className="text-slate-400">Width ({cropW}%)</span>
-                  <input
-                    type="range"
-                    min={20}
-                    max={100 - cropX}
-                    value={cropW}
-                    onChange={(e) => applyCropValues(cropX, cropY, Number(e.target.value), cropH)}
-                    className="studio-slider w-full mt-1"
-                  />
-                </label>
-                <label>
-                  <span className="text-slate-400">Height ({cropH}%)</span>
-                  <input
-                    type="range"
-                    min={20}
-                    max={100 - cropY}
-                    value={cropH}
-                    onChange={(e) => applyCropValues(cropX, cropY, cropW, Number(e.target.value))}
-                    className="studio-slider w-full mt-1"
-                  />
-                </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <StudioSlider
+                  label="Left"
+                  value={cropX}
+                  min={0}
+                  max={80}
+                  unit="%"
+                  onChange={(v) => applyCropValues(v, cropY, cropW, cropH)}
+                />
+                <StudioSlider
+                  label="Top"
+                  value={cropY}
+                  min={0}
+                  max={80}
+                  unit="%"
+                  onChange={(v) => applyCropValues(cropX, v, cropW, cropH)}
+                />
+                <StudioSlider
+                  label="Width"
+                  value={cropW}
+                  min={20}
+                  max={100 - cropX}
+                  unit="%"
+                  onChange={(v) => applyCropValues(cropX, cropY, v, cropH)}
+                />
+                <StudioSlider
+                  label="Height"
+                  value={cropH}
+                  min={20}
+                  max={100 - cropY}
+                  unit="%"
+                  onChange={(v) => applyCropValues(cropX, cropY, cropW, v)}
+                />
               </div>
             </div>
 
@@ -287,24 +272,16 @@ function ImageTransformModalInner({ onClose }: { onClose: () => void }) {
               </label>
 
               {activeImage.gifFrames && activeImage.gifFrames.length > 1 && (
-                <label className="block pt-1">
-                  <span className="flex justify-between text-cyan-300 font-medium mb-1">
-                    <span>GIF Static Frame Selection</span>
-                    <span>
-                      Frame {transform.gifFrameIndex + 1} / {activeImage.gifFrames.length}
-                    </span>
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={activeImage.gifFrames.length - 1}
-                    value={transform.gifFrameIndex}
-                    onChange={(e) =>
-                      updateTransform({ gifFrameIndex: Number(e.target.value) })
-                    }
-                    className="studio-slider w-full"
+                <div className="pt-1">
+                  <StudioSlider
+                    label="GIF Static Frame Selection"
+                    value={transform.gifFrameIndex + 1}
+                    min={1}
+                    max={activeImage.gifFrames.length}
+                    step={1}
+                    onChange={(v) => updateTransform({ gifFrameIndex: v - 1 })}
                   />
-                </label>
+                </div>
               )}
             </div>
           </div>

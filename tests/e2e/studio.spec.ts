@@ -121,10 +121,21 @@ test.describe("ASCII STUDIO End-to-End Verification", () => {
     await expect(page.getByRole("slider", { name: "Before and after comparison slider" })).toBeVisible();
     await page.getByRole("button", { name: "ASCII", exact: true }).click();
 
-    // Test Fullscreen modal open & exit
+    // Test Fullscreen modal open, Moving Fonts toggle, zero BG button, and exit
     await page.getByRole("button", { name: "Open fullscreen preview" }).click();
-    await expect(page.getByRole("dialog", { name: "Fullscreen ASCII Exhibition" })).toBeVisible();
-    await page.getByRole("button", { name: /Exit/i }).click();
+    const fsDialog = page.getByRole("dialog", { name: "Fullscreen ASCII Exhibition" });
+    await expect(fsDialog).toBeVisible();
+    await expect(fsDialog.getByLabel("Fullscreen background color")).toHaveCount(0);
+    await fsDialog.getByRole("button", { name: /Moving Fonts:/i }).click();
+    await expect(fsDialog.getByRole("button", { name: /Moving Fonts: On/i })).toBeVisible();
+    await fsDialog.getByRole("button", { name: /Exit/i }).click();
+
+    // Test + / - slider stepper buttons and Skin Tone selector
+    await page.getByRole("button", { name: "Increase Character Width (Columns)" }).click();
+    await page.getByRole("button", { name: "Tone", exact: true }).click();
+    await page.getByRole("button", { name: "Caramel" }).click();
+    await expect(page.getByRole("button", { name: "Style", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Style", exact: true }).click();
 
     // Save project to IndexedDB & verify in Gallery
     await page.getByRole("button", { name: "Save", exact: true }).click();

@@ -102,3 +102,56 @@ export function rgbToCss(r: number, g: number, b: number, alpha = 1): string {
   }
   return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
 }
+
+/**
+ * Estimate continuous skin-region probability [0..1] from RGB using YCbCr chrominance bounds,
+ * then shift skin hue/tone smoothly while preserving facial shading luminance & highlights.
+ */
+export function applySkinToneAdjustment(
+  r: number,
+  g: number,
+  b: number,
+  targetRgb: RgbTuple,
+  strength: number, // 0..1
+  warmth: number, // -30..30
+): [number, number, number] {
+  if (strength <= 0.005 && Math.abs(warmth) < 0.5) return [r, g, b];
+
+  // YCbCr chrominance conversion
+  const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+
+  // Soft Gaussian-like weight around canonical human skin chrominance center (Cb≈102, Cr≈152)
+  const dCb = (cb - 102) / 26;
+  const dCr = (cr - 152) / 24;
+  const chromaScore = Math.exp(-(dCb * dCb + dCr * dCr));
+  const warmthBias = r > g * 0.92 && r > b * 0.95 ? 1 : 0.35;
+  const skinMask = clamp(chromaScore * warmthBias, 0, 1);
+
+  if (skinMask <= 0.02) return [r, g, b];
+
+  const srcLum = Math.max(8, 0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const tgtLum = Math.max(12, 0.2126 * targetRgb.r + 0.7152 * targetRgb.g + 0.0722 * targetRgb.b);
+
+  // Blend skin lightness and chrominance smoothly toward target tone while preserving facial shadows/highlights
+  const blendAmount = clamp(strength * skinMask, 0, 1);
+  const shadingFactor = clamp(0.65 + (srcLum / 255) * 0.65, 0.65, 1.3);
+  const desiredLum = clamp(
+    srcLum * (1 - blendAmount * 0.78) +
+      tgtLum * shadingFactor * (blendAmount * 0.78) +
+      warmth * skinMask * 1.6,
+    4,
+    252,
+  );
+  const ratio = desiredLum / tgtLum;
+
+  const tonedR = clamp(targetRgb.r * ratio, 0, 255);
+  const tonedG = clamp(targetRgb.g * ratio, 0, 255);
+  const tonedB = clamp(targetRgb.b * ratio, 0, 255);
+
+  return [
+    Math.round(clamp(r * (1 - blendAmount) + tonedR * blendAmount + warmth * skinMask * 0.4, 0, 255)),
+    Math.round(clamp(g * (1 - blendAmount) + tonedG * blendAmount + warmth * skinMask * 0.15, 0, 255)),
+    Math.round(clamp(b * (1 - blendAmount) + tonedB * blendAmount - warmth * skinMask * 0.2, 0, 255)),
+  ];
+}

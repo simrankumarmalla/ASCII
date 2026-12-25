@@ -170,4 +170,62 @@ describe("Core ASCII Conversion Engine", () => {
       expect(res.lines.length).toBe(res.rows);
     }
   });
+
+  it("shifts skin-tone pixels when skinTonePreset is customized while preserving blue background", () => {
+    const w = 40;
+    const h = 40;
+    const rgba = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (x < 20) {
+          // Canonical warm skin pixel
+          rgba[i] = 224;
+          rgba[i + 1] = 172;
+          rgba[i + 2] = 138;
+          rgba[i + 3] = 255;
+        } else {
+          // Deep blue non-skin background
+          rgba[i] = 16;
+          rgba[i + 1] = 48;
+          rgba[i + 2] = 210;
+          rgba[i + 3] = 255;
+        }
+      }
+    }
+
+    const base = convertPixelsToAscii({
+      rgba,
+      width: w,
+      height: h,
+      settings: {
+        ...DEFAULT_ASCII_SETTINGS,
+        columns: 20,
+        colorMode: "original",
+        skinTonePreset: "original",
+      },
+    });
+
+    const deep = convertPixelsToAscii({
+      rgba,
+      width: w,
+      height: h,
+      settings: {
+        ...DEFAULT_ASCII_SETTINGS,
+        columns: 20,
+        colorMode: "original",
+        skinTonePreset: "deep",
+        skinToneStrength: 90,
+      },
+    });
+
+    // Skin region (col 2) should darken noticeably compared to original, while blue bg (col 18) stays nearly identical
+    const skinBaseR = base.colors[2 * 4] ?? 0;
+    const skinDeepR = deep.colors[2 * 4] ?? 0;
+    expect(skinDeepR).toBeLessThan(skinBaseR - 40);
+
+    const bgBaseB = base.colors[18 * 4 + 2] ?? 0;
+    const bgDeepB = deep.colors[18 * 4 + 2] ?? 0;
+    expect(Math.abs(bgDeepB - bgBaseB)).toBeLessThan(8);
+  });
 });

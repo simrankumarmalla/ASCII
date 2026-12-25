@@ -193,44 +193,19 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      {/* Optional Facial Model & Privacy Policy */}
-      <section className="rounded-2xl border border-slate-800 bg-[#0b0e14] p-5 space-y-3 text-xs">
+      {/* Browser-First Privacy Summary */}
+      <section className="rounded-2xl border border-white/[0.08] bg-[#101217] p-5 space-y-3 text-xs">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-4 w-4 text-emerald-400" />
           <h2 className="text-sm font-semibold text-zinc-100">
-            Browser-First Privacy & Optional AI Model Disclosure
+            Browser-First Privacy
           </h2>
         </div>
 
-        <label className="flex items-start gap-2.5 rounded-lg border border-slate-800 bg-black/40 p-3">
-          <input
-            type="checkbox"
-            checked={appSettings.enableFacialLandmarks}
-            onChange={(e) =>
-              updateAppSettings({ enableFacialLandmarks: e.target.checked })
-            }
-            className="accent-cyan-400 mt-0.5"
-          />
-          <div className="space-y-1">
-            <span className="font-medium text-zinc-100 block">
-              Enable Optional MediaPipe Facial Landmark Detection
-            </span>
-            <p className="text-slate-400 leading-relaxed">
-              When enabled, your browser downloads Google&apos;s{" "}
-              <code>face_landmarker.task</code> model (~3.8 MB) directly from{" "}
-              <code>storage.googleapis.com</code> while loading WASM locally from{" "}
-              <code>/mediapipe/wasm</code>. All photographs stay strictly inside your browser memory;
-              no image data is ever uploaded to any server.
-            </p>
-          </div>
-        </label>
-
-        <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-slate-300 leading-relaxed">
-          <strong className="text-emerald-300">Privacy Policy Summary:</strong> ASCII STUDIO
-          performs 100% of image decoding, preprocessing, ASCII conversion, reveal animation, and
-          export generation on your local device. We collect zero analytics, zero accounts, and zero
-          uploaded photographs. Saved projects live exclusively in your browser&apos;s IndexedDB and
-          can be deleted anytime.
+        <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/5 p-3 text-zinc-300 leading-relaxed">
+          <strong className="text-emerald-300">100% Local Processing:</strong> ASCII STUDIO
+          performs all image decoding, conversion, skin-tone adjustments, animations, and
+          exports directly on your device. Zero accounts, zero analytics, and zero server uploads.
         </div>
       </section>
 

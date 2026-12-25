@@ -1,9 +1,11 @@
 import { buildFallbackGlyphMetrics, resolveCharacterRamp } from "@/core/character-density";
 import {
+  applySkinToneAdjustment,
   computeCellColor,
   parseHexColor,
   resolvePaletteStops,
 } from "@/core/color-engine";
+import { SKIN_TONE_PRESETS } from "@/core/presets";
 import { matchBestGlyph } from "@/core/glyph-mapper";
 import {
   applySpatialFilters,
@@ -130,13 +132,36 @@ export function convertPixelsToAscii(input: ConvertPixelsInput): AsciiGridResult
   const adjustedRgb = new Uint8ClampedArray(count * 3);
   const densityBias = clamp(settings.characterDensity, -50, 50) / 140;
 
+  const skinPresetHex =
+    settings.skinTonePreset === "custom"
+      ? settings.skinToneColor
+      : SKIN_TONE_PRESETS[settings.skinTonePreset]?.color ?? settings.skinToneColor;
+  const skinActive =
+    settings.skinTonePreset !== "original" || Math.abs(settings.skinToneWarmth) >= 0.5;
+  const targetSkinRgb = parseHexColor(skinPresetHex, { r: 216, g: 160, b: 116 });
+  const skinStrengthNorm =
+    settings.skinTonePreset === "original"
+      ? 0
+      : clamp(settings.skinToneStrength / 100, 0, 1);
+
   for (let i = 0; i < count; i++) {
     const p = i * 3;
     const rawR = filteredRgb[p] ?? 0;
     const rawG = filteredRgb[p + 1] ?? 0;
     const rawB = filteredRgb[p + 2] ?? 0;
 
-    const [sr, sg, sb] = adjustRgbSaturation(rawR, rawG, rawB, settings.saturation);
+    const [tr, tg, tb] = skinActive
+      ? applySkinToneAdjustment(
+          rawR,
+          rawG,
+          rawB,
+          targetSkinRgb,
+          skinStrengthNorm,
+          settings.skinToneWarmth,
+        )
+      : [rawR, rawG, rawB];
+
+    const [sr, sg, sb] = adjustRgbSaturation(tr, tg, tb, settings.saturation);
     adjustedRgb[p] = sr;
     adjustedRgb[p + 1] = sg;
     adjustedRgb[p + 2] = sb;

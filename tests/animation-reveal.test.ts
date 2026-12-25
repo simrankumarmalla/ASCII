@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CursorEffectsEngine } from "@/animation/cursor-effects";
 import { deformPortraitFrame } from "@/animation/facial-animation";
+import { MovingFontsEngine } from "@/animation/moving-fonts";
 import { RevealEngine } from "@/animation/reveal-engine";
 import { convertPixelsToAscii } from "@/core/ascii-engine";
 import { estimatePortraitLandmarks } from "@/core/facial-landmarks";
@@ -140,5 +141,22 @@ describe("Reveal Engine, Cursor Physics & Portrait Deformation", () => {
       diff += Math.abs((f1[i] ?? 0) - (f2[i] ?? 0));
     }
     expect(diff).toBeGreaterThan(0);
+  });
+
+  it("evaluates kinetic Moving Fonts wave/pulse/float/shimmer frames cleanly", () => {
+    const rgba = makePortraitTestBuffer(64, 64);
+    const grid = convertPixelsToAscii({
+      rgba,
+      width: 64,
+      height: 64,
+      settings: { ...DEFAULT_ASCII_SETTINGS, columns: 20 },
+    });
+
+    const engine = new MovingFontsEngine();
+    for (const style of ["wave", "pulse", "float", "shimmer"] as const) {
+      const frame = engine.evaluate(grid, style, 1.2, 1.5);
+      expect(frame.dx.length).toBe(grid.columns * grid.rows);
+      expect(frame.scale.length).toBe(grid.columns * grid.rows);
+    }
   });
 });
