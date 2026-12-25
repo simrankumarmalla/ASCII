@@ -1,0 +1,27 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# Next.js build output
+/.next/
+/out/
+
+# Production / testing artifacts
+/build
+/coverage
+/playwright-report
+/test-results
+
+# Env files (none required for core app)
+.env
+.env*.local
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+next-env.d.ts
+
+# Copied runtime WASM assets regenerated on install/build
+/public/mediapipe/wasm/

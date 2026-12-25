@@ -1,0 +1,47 @@
+{
+  "name": "ascii-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ASCII STUDIO — Browser-first Photo-to-ASCII conversion, portrait enhancement, animation, and export workstation.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "node scripts/copy-mediapipe-wasm.mjs && next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "postinstall": "node scripts/copy-mediapipe-wasm.mjs"
+  },
+  "dependencies": {
+    "@fontsource/fira-code": "6.0.0",
+    "@fontsource/ibm-plex-mono": "6.0.0",
+    "@fontsource/inter": "6.0.0",
+    "@fontsource/jetbrains-mono": "6.0.0",
+    "@fontsource/space-mono": "6.0.0",
+    "@mediapipe/tasks-vision": "1.5.0",
+    "gifenc": "1.0.3",
+    "jszip": "3.10.2",
+    "lucide-react": "1.96.0",
+    "next": "16.5.3",
+    "omggif": "1.0.10",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/omggif": "1.0.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "fake-indexeddb": "6.2.9",
+    "jsdom": "31.3.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

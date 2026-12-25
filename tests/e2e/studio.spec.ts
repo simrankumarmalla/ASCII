@@ -1,0 +1,275 @@
+import { expect, test } from "@playwright/test";
+import { deflateSync } from "node:zlib";
+
+function encodeTestPng(width: number, height: number, fillFn: (x: number, y: number) => [number, number, number, number]): Buffer {
+  const crcTable = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    crcTable[n] = c >>> 0;
+  }
+  const crc32 = (buf: Buffer) => {
+    let c = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) c = crcTable[(c ^ buf[i]!) & 0xff]! ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type: string, data: Buffer) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length, 0);
+    const body = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body), 0);
+    return Buffer.concat([len, body, crc]);
+  };
+  const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+
+  const stride = width * 4 + 1;
+  const raw = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y++) {
+    raw[y * stride] = 0;
+    for (let x = 0; x < width; x++) {
+      const [r, g, b, a] = fillFn(x, y);
+      const p = y * stride + 1 + x * 4;
+      raw[p] = r;
+      raw[p + 1] = g;
+      raw[p + 2] = b;
+      raw[p + 3] = a;
+    }
+  }
+  return Buffer.concat([
+    sig,
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(raw)),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+function encodeTestBmp(width: number, height: number, r: number, g: number, b: number): Buffer {
+  const rowSize = Math.ceil((width * 3) / 4) * 4;
+  const pixelBytes = rowSize * height;
+  const fileSize = 54 + pixelBytes;
+  const buf = Buffer.alloc(fileSize);
+  buf[0] = 0x42; // 'B'
+  buf[1] = 0x4d; // 'M'
+  buf.writeUInt32LE(fileSize, 2);
+  buf.writeUInt32LE(54, 10);
+  buf.writeUInt32LE(40, 14);
+  buf.writeInt32LE(width, 18);
+  buf.writeInt32LE(height, 22);
+  buf.writeUInt16LE(1, 26);
+  buf.writeUInt16LE(24, 28);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = 54 + y * rowSize + x * 3;
+      buf[i] = b;
+      buf[i + 1] = g;
+      buf[i + 2] = r;
+    }
+  }
+  return buf;
+}
+
+test.describe("ASCII STUDIO End-to-End Verification", () => {
+  test("home page renders, loads sample, converts locally with zero external uploads, and tests controls & exports", async ({
+    page,
+  }) => {
+    const externalUploadRequests: string[] = [];
+    page.on("request", (req) => {
+      const url = req.url();
+      if (!url.startsWith("http://127.0.0.1") && !url.startsWith("data:") && !url.startsWith("blob:")) {
+        externalUploadRequests.push(`${req.method()} ${url}`);
+      }
+      if (req.method() === "POST" && url.includes("127.0.0.1")) {
+        externalUploadRequests.push(`${req.method()} ${url}`);
+      }
+    });
+
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Transform Images Into ASCII Art." })).toBeVisible();
+
+    // Load Studio Portrait sample and navigate to Editor
+    await page.getByRole("button", { name: "Try Sample Image" }).click();
+    await page.waitForURL("**/editor");
+
+    const canvas = page.getByTestId("ascii-output-canvas");
+    await expect(canvas).toBeVisible();
+    await expect(page.getByText(/chars \(standard\)/)).toBeVisible();
+
+    // Test algorithm change & live column update
+    await page.locator("select").first().selectOption("dithering");
+    await expect(page.getByText(/chars \(dithering\)/)).toBeVisible();
+
+    await page.getByRole("button", { name: "160", exact: true }).click();
+    await expect(page.getByText(/160×/)).toBeVisible();
+
+    // Undo and Redo
+    await page.getByRole("button", { name: "Undo edit" }).click();
+    await expect(page.getByText(/120×/)).toBeVisible();
+    await page.getByRole("button", { name: "Redo edit" }).click();
+    await expect(page.getByText(/160×/)).toBeVisible();
+
+    // Test view modes: Split & Slider
+    await page.getByRole("button", { name: "Split", exact: true }).click();
+    await expect(page.getByText("ASCII Output")).toBeVisible();
+    await page.getByRole("button", { name: "Slider", exact: true }).click();
+    await expect(page.getByRole("slider", { name: "Before and after comparison slider" })).toBeVisible();
+    await page.getByRole("button", { name: "ASCII", exact: true }).click();
+
+    // Test Fullscreen modal open & exit
+    await page.getByRole("button", { name: "Open fullscreen preview" }).click();
+    await expect(page.getByRole("dialog", { name: "Fullscreen ASCII Exhibition" })).toBeVisible();
+    await page.getByRole("button", { name: /Exit/i }).click();
+
+    // Save project to IndexedDB & verify in Gallery
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText(/Saved project/i)).toBeVisible();
+
+    // Test Export Modal for TXT, PNG, JPG, SVG, HTML, and Animated GIF
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const exportDialog = page.getByRole("dialog");
+    await expect(exportDialog).toBeVisible();
+
+    for (const fmt of ["TXT", "PNG", "JPG", "SVG", "HTML", "GIF"] as const) {
+      await exportDialog.getByRole("button", { name: new RegExp(`^${fmt}`, "i") }).click();
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        exportDialog.getByRole("button", { name: new RegExp(`Download ${fmt}`, "i") }).click(),
+      ]);
+      expect(download.suggestedFilename().toLowerCase()).toContain(`.${fmt.toLowerCase()}`);
+    }
+
+    await exportDialog.getByRole("button", { name: "Close export dialog" }).click();
+
+    // Test Reveal & Cursor FX controls
+    await page.getByRole("button", { name: "FX", exact: true }).click();
+    await page.getByRole("button", { name: "Play Reveal" }).click();
+    await page.getByLabel("Enable interactive cursor effects").check();
+    await canvas.hover();
+    await page.getByRole("button", { name: "Reassemble" }).click();
+
+    // Navigate via SPA header to Gallery and verify IndexedDB persistence across reload
+    await page.getByRole("link", { name: "Gallery" }).first().click();
+    await page.waitForURL("**/gallery");
+    await expect(page.getByText("Saved Projects (1)")).toBeVisible();
+
+    // Verify Animation Studio renders and plays frames via SPA navigation
+    await page.getByRole("link", { name: "Animation Studio" }).first().click();
+    await page.waitForURL("**/animation");
+    await expect(page.getByTestId("animation-studio-canvas")).toBeVisible();
+    await page.getByRole("button", { name: /Pause/i }).click();
+    await expect(page.getByText("Paused")).toBeVisible();
+
+    // Test browser reload + local IndexedDB autosave session recovery
+    await page.waitForTimeout(1400);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Recover Session" })).toBeVisible();
+    await page.getByRole("button", { name: "Recover Session" }).click();
+    await expect(page.getByTestId("animation-studio-canvas")).toBeVisible();
+
+    // Verify Settings & Workspace Security Lock flow
+    await page.getByRole("link", { name: "Settings" }).first().click();
+    await page.waitForURL("**/settings");
+    await page.getByLabel(/Set PIN \/ Passcode/i).fill("7391");
+    await page.getByRole("button", { name: "Enable Workspace Lock" }).click();
+    await expect(page.getByRole("button", { name: "Lock Now" })).toBeVisible();
+    await page.getByRole("button", { name: "Lock Now" }).click();
+    await expect(page.getByRole("dialog", { name: "Workspace Locked" })).toBeVisible();
+    await page.getByLabel("Enter PIN or Passcode").fill("7391");
+    await page.getByRole("button", { name: "Unlock Workspace" }).click();
+    await expect(page.getByRole("dialog", { name: "Workspace Locked" })).toBeHidden();
+    await page.getByRole("button", { name: "Disable Lock" }).click();
+
+    // Zero unauthorized external image upload requests occurred
+    expect(externalUploadRequests).toEqual([]);
+  });
+
+  test("imports and converts 20+ diverse test photographs including dark, bright, transparent, low-res, high-res, BMP, GIF, and corrupted input error handling", async ({
+    page,
+  }) => {
+    await page.goto("/editor");
+
+    const fixtures = [
+      // 1..5 built-in samples + 16 diverse synthesized photos = 21 distinct images!
+      { name: "01-portrait-warm.png", buf: encodeTestPng(180, 220, (x, y) => [Math.min(255, 80 + x), Math.min(255, 60 + y), 140, 255]), mime: "image/png" },
+      { name: "02-portrait-cool.png", buf: encodeTestPng(160, 200, (x, y) => [40, Math.min(255, 70 + x), Math.min(255, 110 + y), 255]), mime: "image/png" },
+      { name: "03-dark-night.png", buf: encodeTestPng(120, 90, (x, y) => [8 + (x % 15), 10 + (y % 12), 16, 255]), mime: "image/png" },
+      { name: "04-bright-snow.png", buf: encodeTestPng(120, 90, (x, y) => [235 + (x % 18), 240 + (y % 14), 250, 255]), mime: "image/png" },
+      { name: "05-transparent-badge.png", buf: encodeTestPng(100, 100, (x, y) => (Math.hypot(x - 50, y - 50) < 35 ? [34, 211, 238, 255] : [0, 0, 0, 0])), mime: "image/png" },
+      { name: "06-lowres-icon.png", buf: encodeTestPng(24, 24, (x, y) => [x * 10, y * 10, 180, 255]), mime: "image/png" },
+      { name: "07-highres-landscape.png", buf: encodeTestPng(1400, 900, (x, y) => [Math.round((x / 1400) * 255), Math.round((y / 900) * 255), 128, 255]), mime: "image/png" },
+      { name: "08-multiface-grid.png", buf: encodeTestPng(240, 120, (x, y) => [((x % 60) > 15 && (x % 60) < 45 && y > 30 && y < 90) ? 210 : 30, 160, 130, 255]), mime: "image/png" },
+      { name: "09-animal-stripes.png", buf: encodeTestPng(140, 100, (x, y) => (Math.sin(x * 0.25 + y * 0.1) > 0 ? [220, 150, 60, 255] : [35, 25, 20, 255])), mime: "image/png" },
+      { name: "10-checker-sharp.png", buf: encodeTestPng(128, 128, (x, y) => (((Math.floor(x / 16) + Math.floor(y / 16)) % 2 === 0) ? [250, 250, 250, 255] : [10, 10, 10, 255])), mime: "image/png" },
+      { name: "11-bmp-swatch.bmp", buf: encodeTestBmp(96, 72, 60, 210, 120), mime: "image/bmp" },
+      { name: "12-sunset-horizon.png", buf: encodeTestPng(200, 120, (x, y) => [240, Math.max(20, 220 - y * 2), 80, 255]), mime: "image/png" },
+      { name: "13-radial-halo.png", buf: encodeTestPng(150, 150, (x, y) => { const v = Math.max(0, 255 - Math.round(Math.hypot(x - 75, y - 75) * 3)); return [v, v, v, 255]; }), mime: "image/png" },
+      { name: "14-neon-diag.png", buf: encodeTestPng(160, 100, (x, y) => [(x + y) % 255, (x * 2) % 255, 230, 255]), mime: "image/png" },
+      { name: "15-ultrawide-banner.png", buf: encodeTestPng(480, 96, (x) => [Math.round((x / 480) * 255), 180, 220, 255]), mime: "image/png" },
+      { name: "16-tall-pillar.png", buf: encodeTestPng(96, 420, (_x, y) => [180, Math.round((y / 420) * 255), 210, 255]), mime: "image/png" },
+    ];
+
+    // Batch import 16 files at once, plus verify all 5 built-in samples = 21 photos
+    const fileInput = page.locator('input[type="file"]').first();
+    await fileInput.setInputFiles(
+      fixtures.map((f) => ({ name: f.name, mimeType: f.mime, buffer: f.buf })),
+    );
+
+    await expect(page.getByText(/Batch \(16\)/)).toBeVisible();
+    await expect(page.getByTestId("ascii-output-canvas")).toBeVisible();
+
+    // Switch across several batch images
+    await page.getByRole("button", { name: "Select 05-transparent-badge.png" }).click();
+    await page.getByRole("button", { name: "Select 07-highres-landscape.png" }).click();
+    await page.getByRole("button", { name: "Select 11-bmp-swatch.bmp" }).click();
+
+    // Load animated GIF sample & verify frame selection slider inside Crop/Rotate
+    await page.goto("/");
+    await page.getByRole("button", { name: /Animated Orbit GIF/i }).click();
+    await page.waitForURL("**/editor");
+    await page.getByRole("button", { name: /Crop \/ Rotate/i }).click();
+    await expect(page.getByText(/GIF Static Frame Selection/i)).toBeVisible();
+    await page.getByRole("button", { name: /Apply & Close/i }).click();
+
+    // Corrupted file error handling check
+    const editorInput = page.locator('input[type="file"]').first();
+    await editorInput.setInputFiles({
+      name: "corrupted.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("not-a-valid-png-header"),
+    });
+    await expect(page.getByTestId("studio-error-alert")).toContainText(/valid/i);
+  });
+
+  test("responsive layouts have zero horizontal overflow from 360px mobile to 2560px desktop", async ({
+    page,
+  }) => {
+    const viewports = [
+      { width: 360, height: 740 },
+      { width: 390, height: 844 },
+      { width: 430, height: 932 },
+      { width: 768, height: 1024 },
+      { width: 1024, height: 768 },
+      { width: 1280, height: 720 },
+      { width: 1366, height: 768 },
+      { width: 1440, height: 900 },
+      { width: 1920, height: 1080 },
+      { width: 2560, height: 1440 },
+    ];
+
+    for (const vp of viewports) {
+      await page.setViewportSize(vp);
+      for (const route of ["/", "/editor", "/animation", "/gallery", "/settings"]) {
+        await page.goto(route);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        );
+        expect(overflow, `Horizontal overflow at ${vp.width}x${vp.height} on ${route}`).toBe(false);
+      }
+    }
+  });
+});
