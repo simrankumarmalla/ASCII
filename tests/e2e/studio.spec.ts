@@ -149,7 +149,7 @@ test.describe("ASCII STUDIO End-to-End Verification", () => {
     await page.getByLabel("Quick cursor effect mode").selectOption("ripple");
     await canvas.hover();
     await page.getByRole("button", { name: "Reassemble" }).click();
-    await page.getByRole("button", { name: "FX", exact: true }).click();
+    await page.getByRole("button", { name: "Effects", exact: true }).click();
     await page.getByRole("button", { name: "Play Reveal" }).click();
     await page.getByLabel("Enable interactive cursor effects").check();
     await canvas.hover();

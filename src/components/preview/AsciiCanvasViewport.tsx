@@ -224,12 +224,12 @@ export function AsciiCanvasViewport({
   }
 
   return (
-    <div className="flex flex-col h-full rounded-2xl border border-slate-800/90 bg-[#07090d] overflow-hidden">
+    <div className="flex flex-col h-full rounded-2xl border border-white/[0.08] bg-[#06070a] overflow-hidden">
       {/* Workspace Toolbar */}
       {!hideToolbar && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-[#0b0e14] px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] bg-[#101217] px-3 py-2">
           {/* View mode pills */}
-          <div className="flex items-center gap-1 rounded-lg bg-black/50 p-0.5 border border-slate-800">
+          <div className="flex items-center gap-1 rounded-lg bg-[#090a0d] p-0.5 border border-white/[0.08]">
             {(
               [
                 { id: "ascii", label: "ASCII", icon: Sparkles },
@@ -247,8 +247,8 @@ export function AsciiCanvasViewport({
                   onClick={() => setViewMode(mode.id)}
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
                     active
-                      ? "bg-cyan-500/20 text-cyan-300"
-                      : "text-slate-400 hover:text-zinc-200"
+                      ? "bg-white/[0.12] text-white"
+                      : "text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
                   <Icon className="h-3 w-3" />

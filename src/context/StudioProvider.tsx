@@ -199,6 +199,12 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!statusBanner) return;
+    const timer = setTimeout(() => setStatusBanner(null), 3600);
+    return () => clearTimeout(timer);
+  }, [statusBanner]);
+
   const [landmarks, setLandmarks] = useState<FacialLandmarksResult>(() =>
     createEmptyLandmarksResult("disabled"),
   );

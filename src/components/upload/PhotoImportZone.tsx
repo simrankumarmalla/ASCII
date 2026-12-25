@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Clipboard, ImagePlus, Loader2, ShieldCheck, Sparkles, Upload } from "lucide-react";
+import { Clipboard, ImagePlus, Loader2, Sparkles, Upload } from "lucide-react";
 import { useStudio } from "@/context/StudioProvider";
 import { BUILTIN_SAMPLES, type SampleSpec } from "@/utils/sample-generator";
 
@@ -11,12 +11,7 @@ interface PhotoImportZoneProps {
 }
 
 export function PhotoImportZone({ compact = false, onImported }: PhotoImportZoneProps) {
-  const {
-    importFiles,
-    importClipboardBlob,
-    loadSample,
-    isImporting,
-  } = useStudio();
+  const { importFiles, importClipboardBlob, loadSample, isImporting } = useStudio();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -72,7 +67,7 @@ export function PhotoImportZone({ compact = false, onImported }: PhotoImportZone
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div
         onDragOver={(e) => {
           e.preventDefault();
@@ -84,11 +79,11 @@ export function PhotoImportZone({ compact = false, onImported }: PhotoImportZone
           setIsDragging(false);
           void handleFilePick(e.dataTransfer.files);
         }}
-        className={`relative rounded-2xl border-2 border-dashed transition ${
+        className={`relative rounded-2xl border border-dashed transition ${
           isDragging
             ? "border-cyan-400 bg-cyan-500/10"
-            : "border-slate-700/80 bg-[#0b0e14]/90 hover:border-slate-600"
-        } ${compact ? "p-4" : "p-6 sm:p-10"}`}
+            : "border-white/[0.15] bg-[#101217] hover:border-white/25"
+        } ${compact ? "p-5" : "p-6 sm:p-8"}`}
       >
         <input
           ref={fileInputRef}
@@ -103,34 +98,37 @@ export function PhotoImportZone({ compact = false, onImported }: PhotoImportZone
           }}
         />
 
-        <div className="flex flex-col items-center text-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
+        <div className="flex flex-col items-center text-center gap-3.5">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-zinc-200">
             {isImporting ? (
-              <Loader2 className="h-6 w-6 animate-spin" />
+              <Loader2 className="h-5 w-5 animate-spin text-cyan-400" />
             ) : (
-              <ImagePlus className="h-6 w-6" />
+              <ImagePlus className="h-5 w-5" />
             )}
           </div>
 
           <div className="space-y-1">
-            <p className="text-sm sm:text-base font-medium text-zinc-100">
+            <p className="text-sm font-medium text-zinc-100">
               {isDragging
-                ? "Drop photographs to import locally"
-                : "Drag & drop photographs here"}
+                ? "Drop photographs to open locally"
+                : "Drop a photograph here, or browse"}
             </p>
-            <p className="text-xs text-slate-400">
-              JPG, JPEG, PNG, WebP, BMP, and GIF (with frame selection) · Single or batch import · Paste with <kbd className="rounded bg-slate-800 px-1 py-0.5 text-zinc-300">Ctrl+V</kbd>
+            <p className="text-xs text-zinc-400">
+              JPG, PNG, WebP, BMP, or GIF · Batch supported · Paste with{" "}
+              <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-zinc-300">
+                Ctrl+V
+              </kbd>
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <button
               type="button"
               disabled={isImporting}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-xs sm:text-sm font-semibold text-black hover:bg-cyan-400 transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-white transition disabled:opacity-50"
             >
-              <Upload className="h-4 w-4" />
+              <Upload className="h-3.5 w-3.5" />
               Upload Photograph
             </button>
 
@@ -138,9 +136,9 @@ export function PhotoImportZone({ compact = false, onImported }: PhotoImportZone
               type="button"
               disabled={isImporting}
               onClick={() => void handleSample(BUILTIN_SAMPLES[0]!)}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-[#121620] px-4 py-2 text-xs sm:text-sm font-medium text-zinc-100 hover:border-cyan-500/40 hover:text-cyan-300 transition disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.12] bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-white/[0.08] transition disabled:opacity-50"
             >
-              <Sparkles className="h-4 w-4 text-emerald-400" />
+              <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
               Try Sample Image
             </button>
 
@@ -148,38 +146,48 @@ export function PhotoImportZone({ compact = false, onImported }: PhotoImportZone
               type="button"
               disabled={isImporting}
               onClick={() => void handlePasteAction()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-[#0e1219] px-3 py-2 text-xs font-medium text-slate-300 hover:border-slate-600 hover:text-white transition"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-transparent px-3 py-2 text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04] transition"
             >
               <Clipboard className="h-3.5 w-3.5" />
               Paste
             </button>
           </div>
-
-          <div className="flex items-center gap-1.5 text-[11px] text-emerald-300/90 pt-1">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Processed 100% locally in your browser — photos are never uploaded to a server.</span>
-          </div>
         </div>
       </div>
 
-      {/* Quick sample pills */}
+      {/* Visual sample thumbnail strip */}
       {!compact && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] uppercase tracking-wider text-slate-500">
-            Quick samples:
-          </span>
-          {BUILTIN_SAMPLES.map((sample) => (
-            <button
-              key={sample.id}
-              type="button"
-              disabled={isImporting}
-              onClick={() => void handleSample(sample)}
-              className="rounded-full border border-slate-800 bg-[#0d1017] px-3 py-1 text-[11px] text-slate-300 hover:border-cyan-500/40 hover:text-cyan-300 transition"
-            >
-              {sample.label}
-              <span className="ml-1.5 text-slate-500">({sample.category})</span>
-            </button>
-          ))}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-[11px] text-zinc-500">
+            <span>Or start with a sample image</span>
+            <span>Runs locally in browser</span>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {BUILTIN_SAMPLES.map((sample) => (
+              <button
+                key={sample.id}
+                type="button"
+                disabled={isImporting}
+                onClick={() => void handleSample(sample)}
+                className="group flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#101217] p-1.5 text-left hover:border-white/25 transition"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={sample.url}
+                  alt={sample.label}
+                  className="h-9 w-9 rounded-lg object-cover bg-black shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="truncate text-[11px] font-medium text-zinc-200 group-hover:text-white">
+                    {sample.label}
+                  </div>
+                  <div className="truncate text-[10px] text-zinc-500">
+                    {sample.category}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

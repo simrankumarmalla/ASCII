@@ -182,7 +182,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   autoSaveEnabled: true,
   reducedMotionOverride: "system",
   showPerformanceHud: true,
-  smoothUiCursor: true,
+  smoothUiCursor: false,
   defaultColumns: 120,
   maxUploadMb: 35,
 };

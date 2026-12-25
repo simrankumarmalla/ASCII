@@ -60,15 +60,15 @@ export default function EditorPage() {
 
   return (
     <div className="mx-auto max-w-[1680px] px-3 py-4 sm:px-5 space-y-3">
-      {/* Editor Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800/90 bg-[#0b0e14] px-3 py-2.5">
+      {/* Clean Studio Top Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/[0.08] bg-[#101217] px-3 py-2">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <input
             type="text"
             value={projectName}
             onChange={(e) => setProjectName(e.target.value)}
             aria-label="Project title"
-            className="w-44 sm:w-56 rounded-lg border border-slate-800 bg-black px-2.5 py-1.5 text-xs font-medium text-zinc-100 focus:border-cyan-400 focus:outline-none"
+            className="w-40 sm:w-52 rounded-lg border border-white/[0.08] bg-[#090a0d] px-2.5 py-1.5 text-xs font-medium text-zinc-100 focus:border-cyan-400 focus:outline-none"
           />
 
           <input
@@ -86,7 +86,7 @@ export default function EditorPage() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#121620] px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:border-cyan-500/40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.08] transition"
           >
             <Upload className="h-3.5 w-3.5 text-cyan-400" />
             <span>Import</span>
@@ -96,7 +96,7 @@ export default function EditorPage() {
             <button
               type="button"
               onClick={() => setTransformOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#121620] px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:border-cyan-500/40"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.08] transition"
             >
               <Crop className="h-3.5 w-3.5" />
               <span>Crop / Rotate</span>
@@ -106,9 +106,9 @@ export default function EditorPage() {
           <button
             type="button"
             onClick={() => setPresetsOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#121620] px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:border-cyan-500/40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.08] transition"
           >
-            <Palette className="h-3.5 w-3.5 text-emerald-400" />
+            <Palette className="h-3.5 w-3.5" />
             <span>Styles</span>
           </button>
         </div>
@@ -120,7 +120,7 @@ export default function EditorPage() {
             disabled={!canUndo}
             aria-label="Undo edit"
             title="Undo"
-            className="rounded-lg border border-slate-800 bg-black/50 p-1.5 text-slate-300 hover:text-white disabled:opacity-35"
+            className="rounded-lg border border-white/[0.08] bg-[#090a0d] p-1.5 text-zinc-300 hover:text-white disabled:opacity-35"
           >
             <Undo2 className="h-3.5 w-3.5" />
           </button>
@@ -130,7 +130,7 @@ export default function EditorPage() {
             disabled={!canRedo}
             aria-label="Redo edit"
             title="Redo"
-            className="rounded-lg border border-slate-800 bg-black/50 p-1.5 text-slate-300 hover:text-white disabled:opacity-35"
+            className="rounded-lg border border-white/[0.08] bg-[#090a0d] p-1.5 text-zinc-300 hover:text-white disabled:opacity-35"
           >
             <Redo2 className="h-3.5 w-3.5" />
           </button>
@@ -138,7 +138,7 @@ export default function EditorPage() {
             type="button"
             onClick={resetSettings}
             title="Reset settings"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-black/50 px-2.5 py-1.5 text-xs text-slate-300 hover:text-white"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#090a0d] px-2.5 py-1.5 text-xs text-zinc-300 hover:text-white"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Reset</span>
@@ -148,9 +148,13 @@ export default function EditorPage() {
             type="button"
             disabled={!grid}
             onClick={() => void handleCopyAscii()}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:border-cyan-500/40 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.08] disabled:opacity-40"
           >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? (
+              <Check className="h-3.5 w-3.5 text-emerald-400" />
+            ) : (
+              <Copy className="h-3.5 w-3.5" />
+            )}
             <span>{copied ? "Copied" : "Copy"}</span>
           </button>
 
@@ -158,7 +162,7 @@ export default function EditorPage() {
             type="button"
             disabled={!grid}
             onClick={() => void saveCurrentProject(false)}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:border-cyan-500/40 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/[0.08] disabled:opacity-40"
           >
             <Save className="h-3.5 w-3.5" />
             <span>Save</span>
@@ -168,7 +172,7 @@ export default function EditorPage() {
             type="button"
             disabled={!grid}
             onClick={() => setExportOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-black hover:bg-cyan-400 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-40 transition"
           >
             <Download className="h-3.5 w-3.5" />
             <span>Export</span>
@@ -179,13 +183,13 @@ export default function EditorPage() {
       <BatchQueueBar />
 
       {!activeImage ? (
-        <div className="mx-auto max-w-2xl py-6">
+        <div className="mx-auto max-w-2xl py-8">
           <PhotoImportZone />
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_370px] items-start">
+        <div className="grid gap-4 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_360px] items-start">
           <AsciiCanvasViewport onOpenFullscreen={() => setFullscreenOpen(true)} />
-          <EditorControlsSidebar />
+          <EditorControlsSidebar onOpenPresets={() => setPresetsOpen(true)} />
         </div>
       )}
 

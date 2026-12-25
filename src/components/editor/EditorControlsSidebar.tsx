@@ -2,8 +2,8 @@
 
 import React, { useState } from "react";
 import {
-  Cpu,
-  Eye,
+  ChevronDown,
+  ChevronRight,
   MousePointerClick,
   Palette,
   ScanFace,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useStudio } from "@/context/StudioProvider";
 import {
+  BUILT_IN_STYLE_PRESETS,
   CHARACTER_RAMPS,
   COLOR_PALETTES,
   COLUMN_PRESETS,
@@ -31,7 +32,11 @@ import type {
   RevealMode,
 } from "@/types/ascii";
 
-type TabId = "engine" | "adjust" | "style" | "fx";
+type TabId = "style" | "tone" | "fx";
+
+interface EditorControlsSidebarProps {
+  onOpenPresets?: () => void;
+}
 
 interface SliderRowProps {
   label: string;
@@ -55,10 +60,10 @@ function SliderRow({
   title,
 }: SliderRowProps) {
   return (
-    <label className="block space-y-1" title={title}>
+    <label className="block space-y-1.5" title={title}>
       <div className="flex items-center justify-between text-[11px]">
-        <span className="text-slate-300">{label}</span>
-        <span className="font-mono-studio text-cyan-300">
+        <span className="text-zinc-300">{label}</span>
+        <span className="font-mono-studio text-zinc-400">
           {Number.isInteger(step) ? value : value.toFixed(2)}
           {unit}
         </span>
@@ -76,10 +81,20 @@ function SliderRow({
   );
 }
 
-export function EditorControlsSidebar() {
+const QUICK_PRESET_IDS = [
+  "classic-monochrome",
+  "black-on-white",
+  "original-color",
+  "matrix-green",
+  "cyberpunk-neon",
+  "outline-ascii",
+];
+
+export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarProps) {
   const {
     settings,
     updateSettings,
+    applyPreset,
     grid,
     landmarks,
     isDetectingLandmarks,
@@ -95,22 +110,69 @@ export function EditorControlsSidebar() {
     updateCursorConfig,
   } = useStudio();
 
-  const [tab, setTab] = useState<TabId>("engine");
+  const [tab, setTab] = useState<TabId>("style");
+  const [showAdvancedGrid, setShowAdvancedGrid] = useState(false);
+  const [showPrecisionTone, setShowPrecisionTone] = useState(false);
 
-  const tabs: Array<{ id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: "engine", label: "Engine", icon: Cpu },
-    { id: "adjust", label: "Tone", icon: Sliders },
-    { id: "style", label: "Glyphs", icon: Type },
-    { id: "fx", label: "FX", icon: Sparkles },
+  const quickPresets = BUILT_IN_STYLE_PRESETS.filter((p) =>
+    QUICK_PRESET_IDS.includes(p.id),
+  );
+
+  const tabs: Array<{
+    id: TabId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    { id: "style", label: "Style", icon: Type },
+    { id: "tone", label: "Tone", icon: Sliders },
+    { id: "fx", label: "Effects", icon: Sparkles },
   ];
 
   return (
     <aside
       aria-label="ASCII conversion controls"
-      className="flex flex-col rounded-2xl border border-slate-800/90 bg-[#0b0e14] overflow-hidden"
+      className="flex flex-col rounded-2xl border border-white/[0.08] bg-[#101217] overflow-hidden"
     >
-      {/* Tab Navigation */}
-      <div className="grid grid-cols-4 border-b border-slate-800 bg-[#080a0f]">
+      {/* Quick Style Presets Strip */}
+      <div className="border-b border-white/[0.07] bg-[#13161d] px-3.5 py-2.5 space-y-2">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-medium text-zinc-400">Quick Styles</span>
+          {onOpenPresets && (
+            <button
+              type="button"
+              onClick={onOpenPresets}
+              className="text-[11px] font-medium text-cyan-400 hover:text-cyan-300"
+            >
+              All {BUILT_IN_STYLE_PRESETS.length}+ Styles →
+            </button>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {quickPresets.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => applyPreset(preset)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-white/[0.03] px-2 py-1 text-[11px] text-zinc-300 hover:border-white/20 hover:text-white transition"
+            >
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: preset.previewAccent }}
+              />
+              <span>
+                {preset.name
+                  .replace(" ASCII", "")
+                  .replace(" Monochrome", "")
+                  .replace("Green", "Matrix")
+                  .replace("Matrix Matrix", "Matrix")}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 3 Clean Tabs */}
+      <div className="grid grid-cols-3 border-b border-white/[0.07] bg-[#0c0e12]">
         {tabs.map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -119,10 +181,10 @@ export function EditorControlsSidebar() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium border-b-2 transition ${
+              className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium border-b-2 transition ${
                 active
-                  ? "border-cyan-400 text-cyan-300 bg-cyan-500/8"
-                  : "border-transparent text-slate-400 hover:text-zinc-200"
+                  ? "border-cyan-400 text-white bg-white/[0.03]"
+                  : "border-transparent text-zinc-400 hover:text-zinc-200"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -133,50 +195,22 @@ export function EditorControlsSidebar() {
       </div>
 
       {/* Tab Body */}
-      <div className="p-4 space-y-5 overflow-y-auto max-h-[calc(100vh-210px)] text-xs">
-        {tab === "engine" && (
+      <div className="p-4 space-y-5 overflow-y-auto max-h-[calc(100vh-240px)] text-xs">
+        {tab === "style" && (
           <>
-            {/* Algorithm */}
-            <div className="space-y-2">
-              <label className="block">
-                <span className="text-slate-200 font-medium block mb-1.5">
-                  Conversion Algorithm
-                </span>
-                <select
-                  value={settings.algorithm}
-                  onChange={(e) =>
-                    updateSettings(
-                      { algorithm: e.target.value as ConversionAlgorithm },
-                      { immediate: true },
-                    )
-                  }
-                  className="w-full rounded-lg border border-slate-700 bg-black px-2.5 py-2 text-xs text-zinc-100"
-                >
-                  <option value="standard">A. Standard Luminance Mapping</option>
-                  <option value="adaptive">B. Adaptive Contrast Mapping</option>
-                  <option value="edge-aware">C. Edge-Aware Contour Mapping</option>
-                  <option value="dithering">D. Floyd–Steinberg Dithering</option>
-                  <option value="portrait">E. Portrait Enhancement</option>
-                  <option value="glyph">F. Glyph-Based Shape Mapping</option>
-                  <option value="color">G. Full Color ASCII</option>
-                  <option value="high-detail">H. High-Detail Micro Mapping</option>
-                </select>
-              </label>
-            </div>
-
-            {/* Resolution */}
-            <div className="space-y-3 border-t border-slate-800/80 pt-3">
+            {/* Detail / Resolution */}
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-slate-200 font-medium">Grid Resolution</span>
+                <span className="font-medium text-zinc-200">Detail & Grid</span>
                 {grid && (
-                  <span className="text-[11px] font-mono-studio text-slate-400">
+                  <span className="text-[11px] font-mono-studio text-zinc-500">
                     {grid.columns}×{grid.rows}
                   </span>
                 )}
               </div>
 
               <SliderRow
-                label="Character Columns"
+                label="Character Width (Columns)"
                 value={settings.columns}
                 min={20}
                 max={420}
@@ -192,10 +226,10 @@ export function EditorControlsSidebar() {
                     onClick={() =>
                       updateSettings({ columns: presetCols }, { immediate: true })
                     }
-                    className={`rounded px-2 py-0.5 text-[10px] font-mono-studio border transition ${
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-mono-studio border transition ${
                       settings.columns === presetCols
-                        ? "border-cyan-400 bg-cyan-500/20 text-cyan-300"
-                        : "border-slate-800 bg-black/50 text-slate-400 hover:text-zinc-200"
+                        ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-200"
+                        : "border-white/[0.08] bg-white/[0.02] text-zinc-400 hover:text-zinc-200"
                     }`}
                   >
                     {presetCols}
@@ -203,230 +237,39 @@ export function EditorControlsSidebar() {
                 ))}
               </div>
 
-              <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-3 py-2">
-                <span className="text-slate-300">Auto Aspect Ratio</span>
-                <input
-                  type="checkbox"
-                  checked={settings.autoAspectRatio}
-                  onChange={(e) =>
-                    updateSettings(
-                      { autoAspectRatio: e.target.checked },
-                      { immediate: true },
-                    )
-                  }
-                  className="accent-cyan-400"
-                />
-              </label>
-
-              {!settings.autoAspectRatio && (
-                <SliderRow
-                  label="Character Rows"
-                  value={settings.rows}
-                  min={10}
-                  max={320}
-                  step={1}
-                  onChange={(v) => updateSettings({ rows: v })}
-                />
-              )}
-
-              <SliderRow
-                label="Character Aspect Ratio"
-                value={settings.aspectRatioCorrection}
-                min={0.4}
-                max={0.85}
-                step={0.01}
-                onChange={(v) => updateSettings({ aspectRatioCorrection: v })}
-                title="Compensates for tall rectangular monospace character cells"
-              />
-
-              <div className="grid grid-cols-2 gap-2">
-                <SliderRow
-                  label="Cell Width (0=auto)"
-                  value={settings.cellWidthOverride}
-                  min={0}
-                  max={28}
-                  step={0.5}
-                  unit="px"
-                  onChange={(v) => updateSettings({ cellWidthOverride: v })}
-                />
-                <SliderRow
-                  label="Cell Height (0=auto)"
-                  value={settings.cellHeightOverride}
-                  min={0}
-                  max={36}
-                  step={0.5}
-                  unit="px"
-                  onChange={(v) => updateSettings({ cellHeightOverride: v })}
-                />
-              </div>
-            </div>
-
-            {/* Facial Landmarks & Portrait Fidelity */}
-            <div className="space-y-2.5 border-t border-slate-800/80 pt-3">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-200 font-medium">
-                  <ScanFace className="h-3.5 w-3.5 text-cyan-400" />
-                  Portrait & Facial Landmarks
+              <label className="block pt-1">
+                <span className="text-zinc-300 font-medium block mb-1.5">
+                  Conversion Algorithm
                 </span>
-                <span
-                  className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                    landmarks.source === "mediapipe"
-                      ? "bg-cyan-500/20 text-cyan-300"
-                      : landmarks.source === "estimated"
-                        ? "bg-amber-500/20 text-amber-300"
-                        : "bg-slate-800 text-slate-400"
-                  }`}
-                >
-                  {landmarks.source === "mediapipe"
-                    ? "Detected (478pt)"
-                    : landmarks.source === "estimated"
-                      ? "Estimated"
-                      : "Standard"}
-                </span>
-              </div>
-
-              <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-3 py-2">
-                <span className="text-slate-300">Portrait Local Contrast Boost</span>
-                <input
-                  type="checkbox"
-                  checked={settings.portraitEnhancement}
-                  onChange={(e) =>
-                    updateSettings(
-                      { portraitEnhancement: e.target.checked },
-                      { immediate: true },
-                    )
-                  }
-                  className="accent-cyan-400"
-                />
-              </label>
-
-              {settings.portraitEnhancement && (
-                <SliderRow
-                  label="Portrait Detail Strength"
-                  value={settings.portraitStrength}
-                  min={0}
-                  max={100}
-                  onChange={(v) => updateSettings({ portraitStrength: v })}
-                />
-              )}
-
-              <label className="flex items-start gap-2 rounded-lg border border-slate-800 bg-black/40 p-2.5">
-                <input
-                  type="checkbox"
-                  checked={appSettings.enableFacialLandmarks}
-                  onChange={(e) =>
-                    updateAppSettings({ enableFacialLandmarks: e.target.checked })
-                  }
-                  className="accent-cyan-400 mt-0.5"
-                />
-                <span className="text-[11px] text-slate-300 leading-relaxed">
-                  Enable MediaPipe Face Landmarker (downloads ~3.8MB model from Google Storage once; photos remain 100% local).
-                </span>
-              </label>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={isDetectingLandmarks}
-                  onClick={() => void runFacialDetection({ allowEstimateFallback: true })}
-                  className="flex-1 rounded-lg border border-cyan-500/35 bg-cyan-500/12 px-2.5 py-1.5 text-[11px] font-medium text-cyan-300 hover:bg-cyan-500/20 disabled:opacity-50"
-                >
-                  {isDetectingLandmarks ? "Scanning..." : "Detect Features"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowLandmarksOverlay(!showLandmarksOverlay)}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] ${
-                    showLandmarksOverlay
-                      ? "border-cyan-400 bg-cyan-500/15 text-cyan-300"
-                      : "border-slate-700 text-slate-300"
-                  }`}
-                >
-                  <Eye className="h-3 w-3" /> Overlay
-                </button>
-              </div>
-              <p className="text-[10px] text-slate-400 leading-relaxed">{landmarks.message}</p>
-            </div>
-          </>
-        )}
-
-        {tab === "adjust" && (
-          <div className="space-y-3.5">
-            <SliderRow
-              label="Brightness"
-              value={settings.brightness}
-              min={-100}
-              max={100}
-              onChange={(v) => updateSettings({ brightness: v })}
-            />
-            <SliderRow
-              label="Contrast"
-              value={settings.contrast}
-              min={-95}
-              max={100}
-              onChange={(v) => updateSettings({ contrast: v })}
-            />
-            <SliderRow
-              label="Gamma"
-              value={settings.gamma}
-              min={0.25}
-              max={2.8}
-              step={0.05}
-              onChange={(v) => updateSettings({ gamma: v })}
-            />
-            <SliderRow
-              label="Exposure"
-              value={settings.exposure}
-              min={-2.0}
-              max={2.0}
-              step={0.05}
-              unit=" EV"
-              onChange={(v) => updateSettings({ exposure: v })}
-            />
-            <SliderRow
-              label="Sharpness"
-              value={settings.sharpness}
-              min={0}
-              max={100}
-              onChange={(v) => updateSettings({ sharpness: v })}
-            />
-            <SliderRow
-              label="Saturation"
-              value={settings.saturation}
-              min={-100}
-              max={100}
-              onChange={(v) => updateSettings({ saturation: v })}
-            />
-            <SliderRow
-              label="Noise Reduction"
-              value={settings.noiseReduction}
-              min={0}
-              max={100}
-              onChange={(v) => updateSettings({ noiseReduction: v })}
-            />
-            <SliderRow
-              label="Edge Sensitivity"
-              value={settings.edgeSensitivity}
-              min={0}
-              max={100}
-              onChange={(v) => updateSettings({ edgeSensitivity: v })}
-            />
-            <SliderRow
-              label="Dithering Strength"
-              value={settings.ditheringStrength}
-              min={0}
-              max={100}
-              onChange={(v) => updateSettings({ ditheringStrength: v })}
-            />
-          </div>
-        )}
-
-        {tab === "style" && (
-          <>
-            <div className="space-y-3">
-              <label className="block">
-                <span className="text-slate-200 font-medium block mb-1">Character Ramp</span>
                 <select
+                  aria-label="Conversion Algorithm"
+                  value={settings.algorithm}
+                  onChange={(e) =>
+                    updateSettings(
+                      { algorithm: e.target.value as ConversionAlgorithm },
+                      { immediate: true },
+                    )
+                  }
+                  className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2.5 py-2 text-xs text-zinc-100"
+                >
+                  <option value="standard">Standard Luminance</option>
+                  <option value="adaptive">Adaptive Contrast</option>
+                  <option value="edge-aware">Edge-Aware Outline</option>
+                  <option value="dithering">Floyd–Steinberg Dithering</option>
+                  <option value="portrait">Portrait Enhancement</option>
+                  <option value="glyph">Glyph Shape Matching</option>
+                  <option value="color">Full Color ASCII</option>
+                  <option value="high-detail">High-Detail Micro</option>
+                </select>
+              </label>
+            </div>
+
+            {/* Character Set */}
+            <div className="space-y-2.5 border-t border-white/[0.07] pt-3.5">
+              <label className="block">
+                <span className="text-zinc-300 font-medium block mb-1.5">Character Set</span>
+                <select
+                  aria-label="Character Set"
                   value={settings.rampId}
                   onChange={(e) =>
                     updateSettings(
@@ -434,110 +277,49 @@ export function EditorControlsSidebar() {
                       { immediate: true },
                     )
                   }
-                  className="w-full rounded-lg border border-slate-700 bg-black px-2.5 py-2 text-zinc-100"
+                  className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2.5 py-2 text-zinc-100"
                 >
                   <option value="default">Default ( .:-=+*#%@)</option>
                   <option value="basic">Basic Density</option>
-                  <option value="detailed">Detailed 70-Glyph Ramp</option>
+                  <option value="detailed">Detailed 70-Glyph</option>
                   <option value="extended">Extended Block Glyphs</option>
                   <option value="blocks">Vertical Shade Blocks</option>
                   <option value="binary">Binary (0 / 1)</option>
                   <option value="numeric">Numeric (0–9)</option>
                   <option value="alphabetic">Alphabetic (a–Z)</option>
-                  <option value="custom">Custom User Character Set</option>
+                  <option value="custom">Custom Characters</option>
                 </select>
               </label>
 
               {settings.rampId === "custom" ? (
                 <label className="block">
-                  <span className="text-slate-300 block mb-1">Custom Character Set</span>
+                  <span className="text-zinc-400 block mb-1">Custom Character Ramp</span>
                   <input
                     type="text"
                     value={settings.customCharset}
                     onChange={(e) => updateSettings({ customCharset: e.target.value })}
-                    placeholder="Light to dark chars, e.g.  .:-=+*#%@"
-                    className="w-full rounded-lg border border-slate-700 bg-black px-2.5 py-1.5 font-mono-studio text-zinc-100"
+                    placeholder="Light to dark, e.g.  .:-=+*#%@"
+                    className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2.5 py-1.5 font-mono-studio text-zinc-100"
                   />
                 </label>
               ) : (
-                <p className="rounded border border-slate-800 bg-black/50 px-2.5 py-1.5 font-mono-studio text-[10px] text-slate-400 break-all">
+                <p className="rounded-md border border-white/[0.06] bg-[#090a0d] px-2.5 py-1.5 font-mono-studio text-[10px] text-zinc-500 break-all">
                   {CHARACTER_RAMPS[settings.rampId]}
                 </p>
               )}
-
-              <label className="block">
-                <span className="text-slate-200 font-medium block mb-1">Font Family</span>
-                <select
-                  value={settings.fontFamily}
-                  onChange={(e) =>
-                    updateSettings(
-                      { fontFamily: e.target.value as FontFamilyId },
-                      { immediate: true },
-                    )
-                  }
-                  className="w-full rounded-lg border border-slate-700 bg-black px-2.5 py-2 text-zinc-100"
-                >
-                  {Object.entries(FONT_FAMILY_MAP).map(([id, spec]) => (
-                    <option key={id} value={id}>
-                      {spec.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <SliderRow
-                label="Font Size"
-                value={settings.fontSize}
-                min={6}
-                max={32}
-                step={0.5}
-                unit="px"
-                onChange={(v) => updateSettings({ fontSize: v })}
-              />
-              <SliderRow
-                label="Character Density Bias"
-                value={settings.characterDensity}
-                min={-50}
-                max={50}
-                onChange={(v) => updateSettings({ characterDensity: v })}
-              />
-              <SliderRow
-                label="Letter Spacing"
-                value={settings.letterSpacing}
-                min={-2}
-                max={8}
-                step={0.5}
-                unit="px"
-                onChange={(v) => updateSettings({ letterSpacing: v })}
-              />
-              <SliderRow
-                label="Line Spacing"
-                value={settings.lineSpacing}
-                min={0.75}
-                max={1.85}
-                step={0.05}
-                unit="×"
-                onChange={(v) => updateSettings({ lineSpacing: v })}
-              />
-              <SliderRow
-                label="Character Opacity"
-                value={settings.characterOpacity}
-                min={0.1}
-                max={1.0}
-                step={0.05}
-                onChange={(v) => updateSettings({ characterOpacity: v })}
-              />
             </div>
 
-            <div className="space-y-3 border-t border-slate-800/80 pt-3">
-              <div className="flex items-center gap-1.5 text-slate-200 font-medium">
+            {/* Color */}
+            <div className="space-y-3 border-t border-white/[0.07] pt-3.5">
+              <div className="flex items-center gap-1.5 text-zinc-200 font-medium">
                 <Palette className="h-3.5 w-3.5 text-cyan-400" />
-                <span>Color & Polarity</span>
+                <span>Color & Theme</span>
               </div>
 
               <label className="block">
-                <span className="text-slate-300 block mb-1">Color Mode</span>
+                <span className="text-zinc-400 block mb-1">Color Mode</span>
                 <select
+                  aria-label="Color Mode"
                   value={settings.colorMode}
                   onChange={(e) =>
                     updateSettings(
@@ -545,42 +327,40 @@ export function EditorControlsSidebar() {
                       { immediate: true },
                     )
                   }
-                  className="w-full rounded-lg border border-slate-700 bg-black px-2.5 py-2 text-zinc-100"
+                  className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2.5 py-2 text-zinc-100"
                 >
-                  <option value="monochrome">Monochrome (Foreground Color)</option>
+                  <option value="monochrome">Monochrome Ink</option>
                   <option value="original">Original Photo Colors</option>
-                  <option value="palette">Custom Gradient Palette</option>
-                  <option value="grayscale">Per-Cell Luminance Grayscale</option>
+                  <option value="palette">Gradient Palette</option>
+                  <option value="grayscale">Grayscale Shading</option>
                 </select>
               </label>
 
               {settings.colorMode === "palette" && (
                 <div className="space-y-2">
-                  <label className="block">
-                    <span className="text-slate-300 block mb-1">Color Palette</span>
-                    <select
-                      value={settings.paletteId}
-                      onChange={(e) => {
-                        const pid = e.target.value as ColorPaletteId;
-                        const bgPatch =
-                          pid !== "custom"
-                            ? { backgroundColor: COLOR_PALETTES[pid].background }
-                            : {};
-                        updateSettings(
-                          { paletteId: pid, ...bgPatch },
-                          { immediate: true },
-                        );
-                      }}
-                      className="w-full rounded-lg border border-slate-700 bg-black px-2.5 py-1.5 text-zinc-100"
-                    >
-                      {Object.entries(COLOR_PALETTES).map(([id, pal]) => (
-                        <option key={id} value={id}>
-                          {pal.label}
-                        </option>
-                      ))}
-                      <option value="custom">Custom Palette Stops</option>
-                    </select>
-                  </label>
+                  <select
+                    aria-label="Color Palette"
+                    value={settings.paletteId}
+                    onChange={(e) => {
+                      const pid = e.target.value as ColorPaletteId;
+                      const bgPatch =
+                        pid !== "custom"
+                          ? { backgroundColor: COLOR_PALETTES[pid].background }
+                          : {};
+                      updateSettings(
+                        { paletteId: pid, ...bgPatch },
+                        { immediate: true },
+                      );
+                    }}
+                    className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2.5 py-1.5 text-zinc-100"
+                  >
+                    {Object.entries(COLOR_PALETTES).map(([id, pal]) => (
+                      <option key={id} value={id}>
+                        {pal.label}
+                      </option>
+                    ))}
+                    <option value="custom">Custom Palette</option>
+                  </select>
 
                   {settings.paletteId === "custom" && (
                     <div className="flex items-center gap-2">
@@ -595,7 +375,7 @@ export function EditorControlsSidebar() {
                             next[idx] = e.target.value;
                             updateSettings({ customPalette: next });
                           }}
-                          className="h-7 w-8 cursor-pointer rounded bg-transparent border border-slate-700"
+                          className="h-7 w-8 cursor-pointer rounded bg-transparent border border-white/10"
                         />
                       ))}
                     </div>
@@ -604,8 +384,8 @@ export function EditorControlsSidebar() {
               )}
 
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-2.5 py-1.5">
-                  <span className="text-slate-300">Foreground</span>
+                <label className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#090a0d] px-2.5 py-1.5">
+                  <span className="text-zinc-300">Ink</span>
                   <input
                     type="color"
                     aria-label="Foreground color"
@@ -615,8 +395,8 @@ export function EditorControlsSidebar() {
                   />
                 </label>
 
-                <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-2.5 py-1.5">
-                  <span className="text-slate-300">Background</span>
+                <label className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#090a0d] px-2.5 py-1.5">
+                  <span className="text-zinc-300">Backdrop</span>
                   <input
                     type="color"
                     aria-label="Background color"
@@ -627,8 +407,8 @@ export function EditorControlsSidebar() {
                 </label>
               </div>
 
-              <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-3 py-2">
-                <span className="text-slate-300">Invert Luminance / Density</span>
+              <label className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#090a0d] px-3 py-2">
+                <span className="text-zinc-300">Invert Light / Dark</span>
                 <input
                   type="checkbox"
                   checked={settings.invertColors}
@@ -641,187 +421,275 @@ export function EditorControlsSidebar() {
                   className="accent-cyan-400"
                 />
               </label>
+            </div>
 
-              <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-3 py-2">
-                <span className="text-slate-300">Transparent Canvas Background</span>
-                <input
-                  type="checkbox"
-                  checked={settings.transparentBackground}
-                  onChange={(e) =>
-                    updateSettings({ transparentBackground: e.target.checked })
-                  }
-                  className="accent-cyan-400"
-                />
-              </label>
+            {/* Collapsible Advanced Typography & Grid */}
+            <div className="border-t border-white/[0.07] pt-3">
+              <button
+                type="button"
+                onClick={() => setShowAdvancedGrid((v) => !v)}
+                className="flex w-full items-center justify-between py-1 text-[11px] font-medium text-zinc-400 hover:text-zinc-200"
+              >
+                <span>Typography, Spacing & Grid Details</span>
+                {showAdvancedGrid ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5" />
+                )}
+              </button>
 
-              <label className="flex items-center justify-between rounded-lg border border-slate-800 bg-black/40 px-3 py-2">
-                <span className="text-slate-300">Preserve Image Alpha Mask</span>
-                <input
-                  type="checkbox"
-                  checked={settings.preserveTransparency}
-                  onChange={(e) =>
-                    updateSettings(
-                      { preserveTransparency: e.target.checked },
-                      { immediate: true },
-                    )
-                  }
-                  className="accent-cyan-400"
-                />
-              </label>
+              {showAdvancedGrid && (
+                <div className="mt-3 space-y-3">
+                  <label className="block">
+                    <span className="text-zinc-300 block mb-1">Font Family</span>
+                    <select
+                      value={settings.fontFamily}
+                      onChange={(e) =>
+                        updateSettings(
+                          { fontFamily: e.target.value as FontFamilyId },
+                          { immediate: true },
+                        )
+                      }
+                      className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2.5 py-1.5 text-zinc-100"
+                    >
+                      {Object.entries(FONT_FAMILY_MAP).map(([id, spec]) => (
+                        <option key={id} value={id}>
+                          {spec.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <SliderRow
+                    label="Font Size"
+                    value={settings.fontSize}
+                    min={6}
+                    max={32}
+                    step={0.5}
+                    unit="px"
+                    onChange={(v) => updateSettings({ fontSize: v })}
+                  />
+                  <SliderRow
+                    label="Character Density Bias"
+                    value={settings.characterDensity}
+                    min={-50}
+                    max={50}
+                    onChange={(v) => updateSettings({ characterDensity: v })}
+                  />
+                  <SliderRow
+                    label="Letter Spacing"
+                    value={settings.letterSpacing}
+                    min={-2}
+                    max={8}
+                    step={0.5}
+                    unit="px"
+                    onChange={(v) => updateSettings({ letterSpacing: v })}
+                  />
+                  <SliderRow
+                    label="Line Spacing"
+                    value={settings.lineSpacing}
+                    min={0.75}
+                    max={1.85}
+                    step={0.05}
+                    unit="×"
+                    onChange={(v) => updateSettings({ lineSpacing: v })}
+                  />
+                  <SliderRow
+                    label="Character Opacity"
+                    value={settings.characterOpacity}
+                    min={0.1}
+                    max={1.0}
+                    step={0.05}
+                    onChange={(v) => updateSettings({ characterOpacity: v })}
+                  />
+
+                  <label className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#090a0d] px-3 py-2">
+                    <span className="text-zinc-300">Auto Aspect Ratio</span>
+                    <input
+                      type="checkbox"
+                      checked={settings.autoAspectRatio}
+                      onChange={(e) =>
+                        updateSettings(
+                          { autoAspectRatio: e.target.checked },
+                          { immediate: true },
+                        )
+                      }
+                      className="accent-cyan-400"
+                    />
+                  </label>
+
+                  {!settings.autoAspectRatio && (
+                    <SliderRow
+                      label="Character Rows"
+                      value={settings.rows}
+                      min={10}
+                      max={320}
+                      step={1}
+                      onChange={(v) => updateSettings({ rows: v })}
+                    />
+                  )}
+
+                  <SliderRow
+                    label="Aspect Ratio Calibration"
+                    value={settings.aspectRatioCorrection}
+                    min={0.4}
+                    max={0.85}
+                    step={0.01}
+                    onChange={(v) => updateSettings({ aspectRatioCorrection: v })}
+                  />
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <SliderRow
+                      label="Cell Width (0=auto)"
+                      value={settings.cellWidthOverride}
+                      min={0}
+                      max={28}
+                      step={0.5}
+                      unit="px"
+                      onChange={(v) => updateSettings({ cellWidthOverride: v })}
+                    />
+                    <SliderRow
+                      label="Cell Height (0=auto)"
+                      value={settings.cellHeightOverride}
+                      min={0}
+                      max={36}
+                      step={0.5}
+                      unit="px"
+                      onChange={(v) => updateSettings({ cellHeightOverride: v })}
+                    />
+                  </div>
+
+                  <label className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#090a0d] px-3 py-2">
+                    <span className="text-zinc-300">Transparent Canvas</span>
+                    <input
+                      type="checkbox"
+                      checked={settings.transparentBackground}
+                      onChange={(e) =>
+                        updateSettings({ transparentBackground: e.target.checked })
+                      }
+                      className="accent-cyan-400"
+                    />
+                  </label>
+
+                  <label className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#090a0d] px-3 py-2">
+                    <span className="text-zinc-300">Preserve Image Alpha</span>
+                    <input
+                      type="checkbox"
+                      checked={settings.preserveTransparency}
+                      onChange={(e) =>
+                        updateSettings(
+                          { preserveTransparency: e.target.checked },
+                          { immediate: true },
+                        )
+                      }
+                      className="accent-cyan-400"
+                    />
+                  </label>
+                </div>
+              )}
             </div>
           </>
         )}
 
-        {tab === "fx" && (
-          <>
-            {/* Cinematic Reveal Engine */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-200 font-medium">
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-                  Cinematic Reveal Engine
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (revealConfig.mode === "none") {
-                      updateRevealConfig({ mode: "particle-assembly" });
-                    }
-                    triggerRevealPlayback();
-                  }}
-                  className="rounded-md bg-emerald-500/15 border border-emerald-500/35 px-2.5 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/25"
-                >
-                  Play Reveal
-                </button>
-              </div>
-
-              <label className="block">
-                <span className="text-slate-300 block mb-1">Reveal Mode</span>
-                <select
-                  value={revealConfig.mode}
-                  onChange={(e) =>
-                    updateRevealConfig({ mode: e.target.value as RevealMode })
-                  }
-                  className="w-full rounded-lg border border-slate-700 bg-black px-2.5 py-2 text-zinc-100"
-                >
-                  <option value="none">Disabled (Instant Render)</option>
-                  <option value="particle-assembly">1. Particle Assembly</option>
-                  <option value="random-assembly">2. Random Character Assembly</option>
-                  <option value="matrix-rain">3. Matrix Rain</option>
-                  <option value="digital-decoding">4. Digital Decoding</option>
-                  <option value="horizontal-scan">5. Horizontal Scanning</option>
-                  <option value="vertical-scan">6. Vertical Scanning</option>
-                  <option value="center-expansion">7. Center Expansion</option>
-                  <option value="spiral-formation">8. Spiral Formation</option>
-                  <option value="wave-formation">9. Wave Formation</option>
-                  <option value="glitch-reveal">10. Glitch Reveal</option>
-                  <option value="fade-in">11. Fade-In</option>
-                  <option value="explosion-reassembly">12. Character Explosion & Reassembly</option>
-                </select>
-              </label>
-
+        {tab === "tone" && (
+          <div className="space-y-4">
+            <div className="space-y-3.5">
               <SliderRow
-                label="Reveal Duration"
-                value={revealConfig.durationMs}
-                min={600}
-                max={6000}
-                step={100}
-                unit="ms"
-                onChange={(v) => updateRevealConfig({ durationMs: v })}
+                label="Brightness"
+                value={settings.brightness}
+                min={-100}
+                max={100}
+                onChange={(v) => updateSettings({ brightness: v })}
               />
               <SliderRow
-                label="Character Speed"
-                value={revealConfig.characterSpeed}
-                min={0.4}
-                max={2.5}
-                step={0.1}
-                unit="×"
-                onChange={(v) => updateRevealConfig({ characterSpeed: v })}
+                label="Contrast"
+                value={settings.contrast}
+                min={-95}
+                max={100}
+                onChange={(v) => updateSettings({ contrast: v })}
               />
               <SliderRow
-                label="Particle Density"
-                value={revealConfig.particleDensity}
-                min={0.2}
-                max={1.0}
-                step={0.05}
-                onChange={(v) => updateRevealConfig({ particleDensity: v })}
-              />
-              <SliderRow
-                label="Effect Intensity"
-                value={revealConfig.intensity}
-                min={0.2}
-                max={2.0}
-                step={0.1}
-                onChange={(v) => updateRevealConfig({ intensity: v })}
-              />
-              <SliderRow
-                label="Start Delay"
-                value={revealConfig.delayMs}
+                label="Sharpness"
+                value={settings.sharpness}
                 min={0}
-                max={1500}
-                step={50}
-                unit="ms"
-                onChange={(v) => updateRevealConfig({ delayMs: v })}
+                max={100}
+                onChange={(v) => updateSettings({ sharpness: v })}
               />
-
-              <div className="grid grid-cols-2 gap-2">
-                <label className="block">
-                  <span className="text-slate-400 block mb-1">Direction</span>
-                  <select
-                    value={revealConfig.direction}
-                    onChange={(e) =>
-                      updateRevealConfig({ direction: e.target.value as RevealDirection })
-                    }
-                    className="w-full rounded-lg border border-slate-700 bg-black px-2 py-1.5 text-zinc-100"
-                  >
-                    <option value="forward">Forward</option>
-                    <option value="reverse">Reverse</option>
-                    <option value="center-out">Center Out</option>
-                    <option value="edges-in">Edges In</option>
-                  </select>
-                </label>
-
-                <label className="block">
-                  <span className="text-slate-400 block mb-1">Easing</span>
-                  <select
-                    value={revealConfig.easing}
-                    onChange={(e) =>
-                      updateRevealConfig({ easing: e.target.value as RevealEasing })
-                    }
-                    className="w-full rounded-lg border border-slate-700 bg-black px-2 py-1.5 text-zinc-100"
-                  >
-                    <option value="easeOutCubic">Ease Out Cubic</option>
-                    <option value="easeInOutQuad">Ease In-Out</option>
-                    <option value="easeOutExpo">Ease Out Expo</option>
-                    <option value="spring">Spring</option>
-                    <option value="linear">Linear</option>
-                  </select>
-                </label>
-              </div>
-
-              <label className="block">
-                <span className="text-slate-400 block mb-1">Background FX Overlay</span>
-                <select
-                  value={revealConfig.backgroundEffect}
-                  onChange={(e) =>
-                    updateRevealConfig({
-                      backgroundEffect: e.target.value as RevealConfig["backgroundEffect"],
-                    })
-                  }
-                  className="w-full rounded-lg border border-slate-700 bg-black px-2.5 py-1.5 text-zinc-100"
-                >
-                  <option value="none">Clean Obsidian</option>
-                  <option value="scanlines">CRT Scanlines</option>
-                  <option value="grid">Cyber Grid</option>
-                  <option value="phosphor">Phosphor Bloom</option>
-                </select>
-              </label>
+              <SliderRow
+                label="Saturation"
+                value={settings.saturation}
+                min={-100}
+                max={100}
+                onChange={(v) => updateSettings({ saturation: v })}
+              />
             </div>
 
-            {/* Interactive Cursor Physics */}
-            <div className="space-y-3 border-t border-slate-800/80 pt-3">
+            <div className="border-t border-white/[0.07] pt-3">
+              <button
+                type="button"
+                onClick={() => setShowPrecisionTone((v) => !v)}
+                className="flex w-full items-center justify-between py-1 text-[11px] font-medium text-zinc-400 hover:text-zinc-200"
+              >
+                <span>Precision Tone & Edge Controls</span>
+                {showPrecisionTone ? (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5" />
+                )}
+              </button>
+
+              {showPrecisionTone && (
+                <div className="mt-3 space-y-3.5">
+                  <SliderRow
+                    label="Gamma"
+                    value={settings.gamma}
+                    min={0.25}
+                    max={2.8}
+                    step={0.05}
+                    onChange={(v) => updateSettings({ gamma: v })}
+                  />
+                  <SliderRow
+                    label="Exposure"
+                    value={settings.exposure}
+                    min={-2.0}
+                    max={2.0}
+                    step={0.05}
+                    unit=" EV"
+                    onChange={(v) => updateSettings({ exposure: v })}
+                  />
+                  <SliderRow
+                    label="Noise Reduction"
+                    value={settings.noiseReduction}
+                    min={0}
+                    max={100}
+                    onChange={(v) => updateSettings({ noiseReduction: v })}
+                  />
+                  <SliderRow
+                    label="Edge Sensitivity"
+                    value={settings.edgeSensitivity}
+                    min={0}
+                    max={100}
+                    onChange={(v) => updateSettings({ edgeSensitivity: v })}
+                  />
+                  <SliderRow
+                    label="Dithering Strength"
+                    value={settings.ditheringStrength}
+                    min={0}
+                    max={100}
+                    onChange={(v) => updateSettings({ ditheringStrength: v })}
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {tab === "fx" && (
+          <>
+            {/* Interactive Cursor */}
+            <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-200 font-medium">
+                <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
                   <MousePointerClick className="h-3.5 w-3.5 text-cyan-400" />
                   Interactive Cursor FX
                 </span>
@@ -835,7 +703,7 @@ export function EditorControlsSidebar() {
               </div>
 
               <label className="block">
-                <span className="text-slate-300 block mb-1">Cursor Interaction Mode</span>
+                <span className="text-zinc-400 block mb-1">Interaction Mode</span>
                 <select
                   value={cursorConfig.mode}
                   onChange={(e) =>
@@ -844,22 +712,22 @@ export function EditorControlsSidebar() {
                       enabled: e.target.value !== "none",
                     })
                   }
-                  className="w-full rounded-lg border border-slate-700 bg-black px-2.5 py-2 text-zinc-100"
+                  className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2.5 py-2 text-zinc-100"
                 >
-                  <option value="repulsion">Character Repulsion</option>
-                  <option value="attraction">Character Attraction</option>
-                  <option value="ripple">Ripple Distortion</option>
-                  <option value="scattering">Character Scattering</option>
+                  <option value="repulsion">Smooth Repulsion</option>
+                  <option value="attraction">Attraction</option>
+                  <option value="ripple">Ripple Wave</option>
+                  <option value="wave">Flow Wave</option>
                   <option value="glow">Cursor Glow</option>
                   <option value="magnification">Magnification Lens</option>
-                  <option value="wave">Wave Distortion</option>
-                  <option value="explosion">Click Explosion & Reassembly</option>
-                  <option value="none">None</option>
+                  <option value="scattering">Scattering</option>
+                  <option value="explosion">Click Explosion</option>
+                  <option value="none">Disabled</option>
                 </select>
               </label>
 
               <SliderRow
-                label="Interaction Radius"
+                label="Radius"
                 value={cursorConfig.radius}
                 min={40}
                 max={320}
@@ -868,7 +736,7 @@ export function EditorControlsSidebar() {
                 onChange={(v) => updateCursorConfig({ radius: v })}
               />
               <SliderRow
-                label="Effect Intensity"
+                label="Strength"
                 value={cursorConfig.intensity}
                 min={0.2}
                 max={2.0}
@@ -893,6 +761,220 @@ export function EditorControlsSidebar() {
                 unit="ms"
                 onChange={(v) => updateCursorConfig({ recoveryTimeMs: v })}
               />
+            </div>
+
+            {/* Cinematic Reveal */}
+            <div className="space-y-3 border-t border-white/[0.07] pt-3.5">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
+                  <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
+                  Cinematic Reveal
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (revealConfig.mode === "none") {
+                      updateRevealConfig({ mode: "particle-assembly" });
+                    }
+                    triggerRevealPlayback();
+                  }}
+                  className="rounded-md bg-zinc-100 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-white"
+                >
+                  Play Reveal
+                </button>
+              </div>
+
+              <label className="block">
+                <span className="text-zinc-400 block mb-1">Reveal Style</span>
+                <select
+                  value={revealConfig.mode}
+                  onChange={(e) =>
+                    updateRevealConfig({ mode: e.target.value as RevealMode })
+                  }
+                  className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2.5 py-2 text-zinc-100"
+                >
+                  <option value="none">Instant (No Animation)</option>
+                  <option value="particle-assembly">Particle Assembly</option>
+                  <option value="random-assembly">Random Assembly</option>
+                  <option value="matrix-rain">Matrix Rain</option>
+                  <option value="digital-decoding">Digital Decoding</option>
+                  <option value="horizontal-scan">Horizontal Scan</option>
+                  <option value="vertical-scan">Vertical Scan</option>
+                  <option value="center-expansion">Center Expansion</option>
+                  <option value="spiral-formation">Spiral Formation</option>
+                  <option value="wave-formation">Wave Formation</option>
+                  <option value="glitch-reveal">Glitch Reveal</option>
+                  <option value="fade-in">Fade-In</option>
+                  <option value="explosion-reassembly">Explosion & Reassembly</option>
+                </select>
+              </label>
+
+              <SliderRow
+                label="Duration"
+                value={revealConfig.durationMs}
+                min={600}
+                max={6000}
+                step={100}
+                unit="ms"
+                onChange={(v) => updateRevealConfig({ durationMs: v })}
+              />
+              <SliderRow
+                label="Character Speed"
+                value={revealConfig.characterSpeed}
+                min={0.4}
+                max={2.5}
+                step={0.1}
+                unit="×"
+                onChange={(v) => updateRevealConfig({ characterSpeed: v })}
+              />
+              <SliderRow
+                label="Particle Density"
+                value={revealConfig.particleDensity}
+                min={0.2}
+                max={1.0}
+                step={0.05}
+                onChange={(v) => updateRevealConfig({ particleDensity: v })}
+              />
+
+              <div className="grid grid-cols-2 gap-2">
+                <label className="block">
+                  <span className="text-zinc-400 block mb-1">Direction</span>
+                  <select
+                    value={revealConfig.direction}
+                    onChange={(e) =>
+                      updateRevealConfig({ direction: e.target.value as RevealDirection })
+                    }
+                    className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2 py-1.5 text-zinc-100"
+                  >
+                    <option value="forward">Forward</option>
+                    <option value="reverse">Reverse</option>
+                    <option value="center-out">Center Out</option>
+                    <option value="edges-in">Edges In</option>
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="text-zinc-400 block mb-1">Easing</span>
+                  <select
+                    value={revealConfig.easing}
+                    onChange={(e) =>
+                      updateRevealConfig({ easing: e.target.value as RevealEasing })
+                    }
+                    className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2 py-1.5 text-zinc-100"
+                  >
+                    <option value="easeOutCubic">Ease Out</option>
+                    <option value="easeInOutQuad">Ease In-Out</option>
+                    <option value="easeOutExpo">Expo</option>
+                    <option value="spring">Spring</option>
+                    <option value="linear">Linear</option>
+                  </select>
+                </label>
+              </div>
+
+              <label className="block">
+                <span className="text-zinc-400 block mb-1">Canvas Backdrop FX</span>
+                <select
+                  value={revealConfig.backgroundEffect}
+                  onChange={(e) =>
+                    updateRevealConfig({
+                      backgroundEffect: e.target.value as RevealConfig["backgroundEffect"],
+                    })
+                  }
+                  className="w-full rounded-lg border border-white/[0.1] bg-[#090a0d] px-2.5 py-1.5 text-zinc-100"
+                >
+                  <option value="none">Clean Matte</option>
+                  <option value="scanlines">CRT Scanlines</option>
+                  <option value="grid">Subtle Grid</option>
+                  <option value="phosphor">Phosphor Bloom</option>
+                </select>
+              </label>
+            </div>
+
+            {/* Portrait Enhancement & Face Landmarks */}
+            <div className="space-y-2.5 border-t border-white/[0.07] pt-3.5">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
+                  <ScanFace className="h-3.5 w-3.5 text-cyan-400" />
+                  Portrait Focus
+                </span>
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                    landmarks.source === "mediapipe"
+                      ? "bg-cyan-500/20 text-cyan-300"
+                      : landmarks.source === "estimated"
+                        ? "bg-amber-500/20 text-amber-300"
+                        : "bg-white/[0.06] text-zinc-400"
+                  }`}
+                >
+                  {landmarks.source === "mediapipe"
+                    ? "Detected (478pt)"
+                    : landmarks.source === "estimated"
+                      ? "Estimated"
+                      : "Standard"}
+                </span>
+              </div>
+
+              <label className="flex items-center justify-between rounded-lg border border-white/[0.07] bg-[#090a0d] px-3 py-2">
+                <span className="text-zinc-300">Enhance Eyes, Nose & Lips</span>
+                <input
+                  type="checkbox"
+                  checked={settings.portraitEnhancement}
+                  onChange={(e) =>
+                    updateSettings(
+                      { portraitEnhancement: e.target.checked },
+                      { immediate: true },
+                    )
+                  }
+                  className="accent-cyan-400"
+                />
+              </label>
+
+              {settings.portraitEnhancement && (
+                <SliderRow
+                  label="Portrait Detail Strength"
+                  value={settings.portraitStrength}
+                  min={0}
+                  max={100}
+                  onChange={(v) => updateSettings({ portraitStrength: v })}
+                />
+              )}
+
+              <label className="flex items-start gap-2 rounded-lg border border-white/[0.07] bg-[#090a0d] p-2.5">
+                <input
+                  type="checkbox"
+                  checked={appSettings.enableFacialLandmarks}
+                  onChange={(e) =>
+                    updateAppSettings({ enableFacialLandmarks: e.target.checked })
+                  }
+                  className="accent-cyan-400 mt-0.5"
+                />
+                <span className="text-[11px] text-zinc-400 leading-relaxed">
+                  Use MediaPipe Face Landmarker (~3.8MB model download; photos stay 100% local).
+                </span>
+              </label>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={isDetectingLandmarks}
+                  onClick={() => void runFacialDetection({ allowEstimateFallback: true })}
+                  className="flex-1 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-white/[0.08] disabled:opacity-50"
+                >
+                  {isDetectingLandmarks ? "Scanning..." : "Detect Features"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowLandmarksOverlay(!showLandmarksOverlay)}
+                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
+                    showLandmarksOverlay
+                      ? "border-cyan-400 bg-cyan-500/15 text-cyan-200"
+                      : "border-white/[0.1] text-zinc-300"
+                  }`}
+                >
+                  Overlay
+                </button>
+              </div>
+              <p className="text-[10px] text-zinc-500 leading-relaxed">{landmarks.message}</p>
             </div>
           </>
         )}

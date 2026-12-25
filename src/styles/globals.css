@@ -14,15 +14,15 @@
 @import "@fontsource/space-mono/700.css";
 
 :root {
-  --bg-obsidian: #050608;
-  --bg-panel: #0c0f14;
-  --bg-elevated: #131720;
-  --border-subtle: rgba(148, 163, 184, 0.14);
+  --bg-obsidian: #08090c;
+  --bg-panel: #101217;
+  --bg-elevated: #171a21;
+  --border-subtle: rgba(255, 255, 255, 0.08);
   --border-active: rgba(34, 211, 238, 0.45);
   --accent-cyan: #22d3ee;
   --accent-green: #22c55e;
   --text-primary: #f4f4f5;
-  --text-secondary: #94a3b8;
+  --text-secondary: #a1a1aa;
 }
 
 * {
@@ -46,68 +46,72 @@ body {
 
 /* Transparency checkerboard backdrop */
 .checkerboard-bg {
-  background-color: #0b0e14;
+  background-color: #0b0d11;
   background-image:
-    linear-gradient(45deg, #161b24 25%, transparent 25%),
-    linear-gradient(-45deg, #161b24 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #161b24 75%),
-    linear-gradient(-45deg, transparent 75%, #161b24 75%);
+    linear-gradient(45deg, #161922 25%, transparent 25%),
+    linear-gradient(-45deg, #161922 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #161922 75%),
+    linear-gradient(-45deg, transparent 75%, #161922 75%);
   background-size: 16px 16px;
   background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 
-/* Subtle range slider styling */
+/* Refined workstation range slider */
 input[type="range"].studio-slider {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.22);
+  background: rgba(255, 255, 255, 0.14);
   outline: none;
+  transition: background-color 150ms ease;
+}
+
+input[type="range"].studio-slider:hover {
+  background: rgba(255, 255, 255, 0.22);
 }
 
 input[type="range"].studio-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   border-radius: 999px;
-  background: #22d3ee;
-  border: 2px solid #050608;
+  background: #f4f4f5;
+  border: 2px solid #090a0d;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
   cursor: pointer;
   transition: transform 120ms ease, background-color 120ms ease;
 }
 
 input[type="range"].studio-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-  background: #67e8f9;
+  transform: scale(1.16);
+  background: #22d3ee;
 }
 
 input[type="range"].studio-slider:focus-visible {
   box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.45);
 }
 
-/* Accessible focus rings */
 :focus-visible {
   outline: 2px solid #22d3ee;
   outline-offset: 2px;
 }
 
-/* Custom sleek scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #080a0e;
+  background: #08090c;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #232936;
-  border-radius: 4px;
+  background: #242731;
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #333c4f;
+  background: #353a48;
 }

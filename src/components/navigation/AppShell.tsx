@@ -4,8 +4,8 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
   AlertTriangle,
+  CheckCircle2,
   Film,
   FolderKanban,
   Home,
@@ -13,7 +13,6 @@ import {
   RotateCcw,
   Settings,
   Sliders,
-  Terminal,
   X,
 } from "lucide-react";
 import { SmoothCursorOverlay } from "@/components/common/SmoothCursorOverlay";
@@ -39,35 +38,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pendingRecoveryDraft,
     recoverPendingDraft,
     dismissPendingDraft,
-    appSettings,
-    perfStats,
     securityConfig,
     lockWorkspaceNow,
   } = useStudio();
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#050608] text-zinc-100">
-      {/* Top Studio Header */}
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#07090d]/92 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between gap-3 px-3 sm:px-5">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link
-              href="/"
-              className="flex items-center gap-2.5 text-zinc-100 hover:text-cyan-300 transition shrink-0"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-500/35 bg-cyan-500/10 text-cyan-400">
-                <Terminal className="h-4 w-4" />
-              </span>
-              <span className="font-semibold tracking-tight text-sm sm:text-base">
-                ASCII <span className="text-cyan-400">STUDIO</span>
-              </span>
-            </Link>
-
-            <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Browser-First · Zero Upload
+    <div className="min-h-screen flex flex-col bg-[#08090c] text-zinc-100">
+      {/* Studio Navigation Bar */}
+      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#090a0d]/92 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1680px] items-center justify-between gap-4 px-3 sm:px-6">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 text-zinc-100 hover:text-white transition shrink-0"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-white/[0.05] font-mono-studio text-[11px] font-bold tracking-tighter text-cyan-400">
+              @#
             </span>
-          </div>
+            <span className="font-semibold tracking-tight text-sm text-zinc-100">
+              ASCII STUDIO
+            </span>
+          </Link>
 
           {/* Desktop Navigation */}
           <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1">
@@ -81,8 +71,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                     active
-                      ? "bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"
-                      : "text-slate-400 hover:text-zinc-100 hover:bg-white/5 border border-transparent"
+                      ? "bg-white/[0.09] text-white"
+                      : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
@@ -92,24 +82,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          {/* Right Status & Quick Actions */}
+          {/* Right Document Status & Quick Lock */}
           <div className="flex items-center gap-2 shrink-0">
-            {appSettings.showPerformanceHud && activeImage && (
-              <div
-                className="hidden lg:flex items-center gap-2 rounded-lg border border-slate-800 bg-[#0d1117] px-2.5 py-1 text-[11px] font-mono-studio text-slate-300"
-                title="Measured browser engine telemetry"
-              >
-                <Activity className="h-3 w-3 text-emerald-400" />
-                <span>{perfStats.conversionMs}ms</span>
-                <span className="text-slate-600">|</span>
-                <span>{perfStats.gridCells.toLocaleString()} cells</span>
-              </div>
-            )}
-
-            {activeImage && (
-              <span className="hidden sm:inline-block max-w-[140px] truncate rounded-md border border-slate-800 bg-slate-900/70 px-2 py-1 text-[11px] text-slate-300">
+            {activeImage ? (
+              <span className="hidden sm:inline-block max-w-[180px] truncate rounded-md border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[11px] text-zinc-300">
                 {activeImage.meta.name}
               </span>
+            ) : (
+              <Link
+                href="/editor"
+                className="hidden sm:inline-flex items-center rounded-lg bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-white transition"
+              >
+                Open Editor
+              </Link>
             )}
 
             {securityConfig.enabled && (
@@ -118,7 +103,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={lockWorkspaceNow}
                 aria-label="Lock workspace"
                 title={`Lock workspace (${securityConfig.unlockShortcut})`}
-                className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 transition"
+                className="flex items-center gap-1.5 rounded-lg border border-white/[0.1] bg-white/[0.04] px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-white/[0.08] transition"
               >
                 <Lock className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Lock</span>
@@ -128,14 +113,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      {/* Auto-recovery banner */}
+      {/* Auto-recovery notice */}
       {pendingRecoveryDraft && (
-        <div className="border-b border-cyan-500/25 bg-cyan-500/10 px-4 py-2 text-xs text-cyan-100">
+        <div className="border-b border-white/[0.08] bg-[#111318] px-4 py-2 text-xs text-zinc-200">
           <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <RotateCcw className="h-3.5 w-3.5 text-cyan-300 shrink-0" />
+              <RotateCcw className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
               <span>
-                Unsaved local session found:{" "}
+                Previous unsaved session available:{" "}
                 <strong className="text-white">{pendingRecoveryDraft.projectName}</strong>
               </span>
             </div>
@@ -143,14 +128,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => void recoverPendingDraft()}
-                className="rounded-md bg-cyan-500 px-2.5 py-1 text-[11px] font-semibold text-black hover:bg-cyan-400"
+                className="rounded-md bg-zinc-100 px-2.5 py-1 text-[11px] font-semibold text-zinc-950 hover:bg-white"
               >
                 Recover Session
               </button>
               <button
                 type="button"
                 onClick={() => void dismissPendingDraft()}
-                className="rounded-md border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300 hover:text-white"
+                className="rounded-md border border-white/10 px-2.5 py-1 text-[11px] text-zinc-400 hover:text-white"
               >
                 Dismiss
               </button>
@@ -183,23 +168,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Transient status notice */}
+      {/* Non-intrusive floating toast notification */}
       {statusBanner && !errorMessage && (
         <div
           role="status"
-          className="border-b border-emerald-500/20 bg-emerald-500/8 px-4 py-1.5 text-xs text-emerald-200"
+          className="fixed bottom-18 md:bottom-5 right-4 z-50 flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#151821]/95 px-3.5 py-2.5 text-xs text-zinc-100 shadow-2xl backdrop-blur-md"
         >
-          <div className="mx-auto flex max-w-[1680px] items-center justify-between gap-3">
-            <span>{statusBanner}</span>
-            <button
-              type="button"
-              onClick={() => setStatusBanner(null)}
-              aria-label="Dismiss status message"
-              className="rounded p-0.5 text-emerald-300 hover:bg-emerald-500/20"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+          <span>{statusBanner}</span>
+          <button
+            type="button"
+            onClick={() => setStatusBanner(null)}
+            aria-label="Dismiss status message"
+            className="rounded p-0.5 text-zinc-400 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
 
@@ -209,7 +193,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Compact Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-slate-800 bg-[#07090d]/96 backdrop-blur-md md:hidden"
+        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-white/[0.08] bg-[#090a0d]/96 backdrop-blur-md md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.href;
@@ -220,7 +204,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium transition ${
-                active ? "text-cyan-400" : "text-slate-400 hover:text-zinc-200"
+                active ? "text-white" : "text-zinc-500 hover:text-zinc-200"
               }`}
             >
               <Icon className="h-4 w-4" />
