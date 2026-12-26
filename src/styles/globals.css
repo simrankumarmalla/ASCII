@@ -134,3 +134,20 @@ input[type="range"].studio-slider:focus-visible {
 ::-webkit-scrollbar-thumb:hover {
   background: #353a48;
 }
+
+/* Permanent subtle personal watermark across desktop, tablet, and mobile */
+.watermark {
+  position: fixed;
+  left: 16px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 1000;
+  font-size: 25px;
+  line-height: 1;
+  font-family: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--watermark-color, #fff);
+  opacity: 0.55;
+  pointer-events: none;
+  user-select: none;
+}

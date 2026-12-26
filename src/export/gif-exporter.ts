@@ -1,4 +1,3 @@
-import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import { triggerBlobDownload } from "@/export/txt-exporter";
 import { computeCanvasLogicalSize, renderAsciiToCanvas, type DynamicCellFrame } from "@/rendering/canvas-renderer";
 import type { AsciiGridResult, AsciiSettings } from "@/types/ascii";
@@ -34,6 +33,7 @@ export async function createAnimatedAsciiGifBlob(params: GifExportParams): Promi
   const maxEdge = clamp(params.maxWidth ?? 720, 160, 1080);
   const zoom = Math.min(1.5, maxEdge / Math.max(baseLayout.width, baseLayout.height));
 
+  const { applyPalette, GIFEncoder, quantize } = await import("gifenc");
   const canvas = document.createElement("canvas");
   const delayMs = Math.round(1000 / clamp(fps, 2, 30));
   const encoder = GIFEncoder();

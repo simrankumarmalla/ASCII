@@ -224,6 +224,8 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
       <div style={{ transform: `translate(${pan.x}px, ${pan.y}px)` }}>
         <canvas
           ref={canvasRef}
+          role="img"
+          aria-label="Fullscreen interactive ASCII artwork"
           className={waveConfig.enabled || cursorConfig.enabled ? "touch-canvas-stage" : ""}
           onPointerDown={(e) => {
             if (!canvasRef.current) return;
@@ -308,7 +310,9 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
             })
           }
           style={{ width: `${logical.width}px`, height: `${logical.height}px` }}
-        />
+        >
+          Fullscreen ASCII artwork preview rendered locally in HTML5 Canvas.
+        </canvas>
       </div>
 
       {/* Floating toggle button when HUD is hidden */}

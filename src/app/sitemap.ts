@@ -1,12 +1,20 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/seo";
+
+const PUBLIC_ROUTES = [
+  { path: "", priority: 1.0, changeFrequency: "weekly" as const },
+  { path: "/editor", priority: 0.9, changeFrequency: "weekly" as const },
+  { path: "/animation", priority: 0.85, changeFrequency: "weekly" as const },
+  { path: "/gallery", priority: 0.7, changeFrequency: "weekly" as const },
+  { path: "/settings", priority: 0.5, changeFrequency: "monthly" as const },
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = "https://ascii-studio.vercel.app";
-  const routes = ["", "/editor", "/animation", "/gallery", "/settings"];
-  return routes.map((route) => ({
-    url: `${base}${route}`,
-    lastModified: new Date(),
-    changeFrequency: "weekly",
-    priority: route === "" ? 1 : 0.8,
+  const lastModified = new Date();
+  return PUBLIC_ROUTES.map(({ path, priority, changeFrequency }) => ({
+    url: `${SITE_URL}${path}`,
+    lastModified,
+    changeFrequency,
+    priority,
   }));
 }

@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { SmoothCursorOverlay } from "@/components/common/SmoothCursorOverlay";
+import { Watermark } from "@/components/common/Watermark";
 import { WorkspaceLockOverlay } from "@/components/common/WorkspaceLockOverlay";
 import { useStudio } from "@/context/StudioProvider";
 
@@ -175,7 +176,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {statusBanner && !errorMessage && (
         <div
           role="status"
-          className="fixed bottom-18 md:bottom-5 left-4 sm:left-auto right-4 z-50 flex items-center justify-between gap-2.5 rounded-xl border border-white/15 bg-[#151821]/95 px-3.5 py-2.5 text-xs text-zinc-100 shadow-2xl backdrop-blur-md max-w-[calc(100vw-2rem)] sm:max-w-md"
+          className="fixed bottom-[108px] md:bottom-12 left-4 sm:left-auto right-4 z-50 flex items-center justify-between gap-2.5 rounded-xl border border-white/15 bg-[#151821]/95 px-3.5 py-2.5 text-xs text-zinc-100 shadow-2xl backdrop-blur-md max-w-[calc(100vw-2rem)] sm:max-w-md"
         >
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
           <span>{statusBanner}</span>
@@ -191,12 +192,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main Content */}
-      <main className="flex-1 pb-16 md:pb-0">{children}</main>
+      <main className="flex-1">{children}</main>
 
-      {/* Mobile Compact Bottom Navigation */}
+      {/* Semantic Footer with internal links and local-first privacy summary */}
+      <footer className="border-t border-white/[0.07] bg-[#07080b] px-4 pt-5 pb-[108px] md:pb-12 text-xs text-zinc-500">
+        <div className="mx-auto flex max-w-[1680px] flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="leading-relaxed">
+            <strong className="font-semibold text-zinc-300">ASCII STUDIO</strong> — Free
+            browser-first Photo to ASCII Converter. Images stay locally on your device.
+          </p>
+          <nav aria-label="Footer navigation" className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={`footer-${item.href}`}
+                href={item.href}
+                className="text-zinc-400 hover:text-zinc-100 transition"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </footer>
+
+      {/* Mobile Compact Bottom Navigation — extra bottom clearance preserves unobstructed watermark */}
       <nav
         aria-label="Mobile navigation"
-        className="safe-pb fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-white/[0.08] bg-[#090a0d]/96 backdrop-blur-md md:hidden"
+        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-white/[0.08] bg-[#090a0d]/96 backdrop-blur-md pb-[calc(44px+env(safe-area-inset-bottom,0px))] md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.href;
@@ -225,6 +247,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <WorkspaceLockOverlay />
       <SmoothCursorOverlay />
+      <Watermark />
     </div>
   );
 }

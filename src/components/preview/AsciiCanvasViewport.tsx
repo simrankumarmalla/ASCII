@@ -241,6 +241,18 @@ export function AsciiCanvasViewport({
     pointerControllerRef.current.handlePointerLeave(pointerCallbacks);
   };
 
+  const canvasPointerProps = {
+    role: "img" as const,
+    "aria-label": grid
+      ? `Interactive ASCII artwork rendered from ${activeImage?.meta.name ?? "photograph"} (${grid.columns} by ${grid.rows} characters)`
+      : "Interactive ASCII artwork canvas",
+    onPointerDown: handleCanvasPointerDown,
+    onPointerMove: handleCanvasPointerMove,
+    onPointerUp: handleCanvasPointerUp,
+    onPointerCancel: handleCanvasPointerCancel,
+    onPointerLeave: handleCanvasPointerLeave,
+  };
+
   const handleContainerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (sliderDraggingRef.current) return;
     // Pan with Alt+drag, middle click, or when both interactive wave and cursor effects are off
@@ -525,11 +537,7 @@ export function AsciiCanvasViewport({
               </span>
               <canvas
                 ref={canvasRef}
-                onPointerDown={handleCanvasPointerDown}
-                onPointerMove={handleCanvasPointerMove}
-                onPointerUp={handleCanvasPointerUp}
-                onPointerCancel={handleCanvasPointerCancel}
-                onPointerLeave={handleCanvasPointerLeave}
+                {...canvasPointerProps}
                 style={{
                   width: `${logicalSize.width}px`,
                   height: `${logicalSize.height}px`,
@@ -538,7 +546,9 @@ export function AsciiCanvasViewport({
                   objectFit: "contain",
                 }}
                 className={waveConfig.enabled || cursorConfig.enabled ? "touch-canvas-stage" : ""}
-              />
+              >
+                Live ASCII conversion preview. Use Copy or Export TXT for accessible text output.
+              </canvas>
             </div>
           </div>
         ) : viewMode === "original" ? (
@@ -575,17 +585,15 @@ export function AsciiCanvasViewport({
             >
               <canvas
                 ref={canvasRef}
-                onPointerDown={handleCanvasPointerDown}
-                onPointerMove={handleCanvasPointerMove}
-                onPointerUp={handleCanvasPointerUp}
-                onPointerCancel={handleCanvasPointerCancel}
-                onPointerLeave={handleCanvasPointerLeave}
+                {...canvasPointerProps}
                 style={{
                   width: `${logicalSize.width}px`,
                   height: `${logicalSize.height}px`,
                 }}
                 className={waveConfig.enabled || cursorConfig.enabled ? "touch-canvas-stage" : ""}
-              />
+              >
+                Live ASCII conversion preview. Use Copy or Export TXT for accessible text output.
+              </canvas>
               {/* Clipped original overlay on the left side of slider */}
               <div
                 className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -635,11 +643,7 @@ export function AsciiCanvasViewport({
             <canvas
               ref={canvasRef}
               data-testid="ascii-output-canvas"
-              onPointerDown={handleCanvasPointerDown}
-              onPointerMove={handleCanvasPointerMove}
-              onPointerUp={handleCanvasPointerUp}
-              onPointerCancel={handleCanvasPointerCancel}
-              onPointerLeave={handleCanvasPointerLeave}
+              {...canvasPointerProps}
               style={{
                 width: `${logicalSize.width}px`,
                 height: `${logicalSize.height}px`,
@@ -647,7 +651,9 @@ export function AsciiCanvasViewport({
               className={`rounded shadow-2xl ${
                 waveConfig.enabled || cursorConfig.enabled ? "touch-canvas-stage" : ""
               }`}
-            />
+            >
+              Live ASCII conversion preview. Use Copy or Export TXT for accessible text output.
+            </canvas>
           </div>
         )}
       </div>

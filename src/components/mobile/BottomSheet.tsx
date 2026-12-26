@@ -44,8 +44,8 @@ export function BottomSheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative z-10 flex flex-col rounded-t-3xl border-t border-white/[0.12] bg-[#0e1015] shadow-2xl transition-all duration-200 pb-16 ${
-          expanded ? "h-[85vh]" : "h-[62vh]"
+        className={`relative z-10 flex flex-col rounded-t-3xl border-t border-white/[0.12] bg-[#0e1015] shadow-2xl transition-all duration-200 pb-[calc(98px+env(safe-area-inset-bottom,0px))] ${
+          expanded ? "h-[88vh]" : "h-[68vh]"
         }`}
       >
         {/* Drag / expand bar */}

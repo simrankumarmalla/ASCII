@@ -371,4 +371,137 @@ test.describe("ASCII STUDIO End-to-End Verification", () => {
 
     expect(consoleErrors).toEqual([]);
   });
+
+  test("SEO metadata, sitemap, robots.txt, JSON-LD, semantic HTML, and permanent 25px Unicode watermark pass across desktop, tablet, and mobile", async ({
+    page,
+    request,
+  }) => {
+    const routes = [
+      { path: "/", titleMatch: /ASCII STUDIO/i },
+      { path: "/editor", titleMatch: /ASCII Editor/i },
+      { path: "/animation", titleMatch: /Animation Studio/i },
+      { path: "/gallery", titleMatch: /Local Gallery/i },
+      { path: "/settings", titleMatch: /Settings/i },
+    ];
+
+    const seenTitles = new Set<string>();
+    const seenDescriptions = new Set<string>();
+    const EXPECTED_WATERMARK = "𝐈𝐆: 𝐬𝐢𝐦𝐫𝐚𝐧𝟎𝐱𝐬𝐡𝐚𝐝𝐞";
+
+    // Validate sitemap.xml and robots.txt
+    const sitemapRes = await request.get("/sitemap.xml");
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    for (const r of routes) {
+      const suffix = r.path === "/" ? "" : r.path;
+      expect(sitemapXml).toContain(`https://ascii-mocha-nu.vercel.app${suffix}</loc>`);
+    }
+
+    const robotsRes = await request.get("/robots.txt");
+    expect(robotsRes.status()).toBe(200);
+    const robotsTxt = await robotsRes.text();
+    expect(robotsTxt).toContain("Allow: /");
+    expect(robotsTxt).toContain("Sitemap: https://ascii-mocha-nu.vercel.app/sitemap.xml");
+
+    // Validate unique metadata, semantic landmarks, single H1, and JSON-LD
+    for (const r of routes) {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(r.path);
+
+      const title = await page.title();
+      expect(title).toMatch(r.titleMatch);
+      expect(seenTitles.has(title)).toBe(false);
+      seenTitles.add(title);
+
+      const meta = await page.evaluate(() => ({
+        description:
+          document.querySelector('meta[name="description"]')?.getAttribute("content") ?? "",
+        canonical: document.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? "",
+        ogTitle: document.querySelector('meta[property="og:title"]')?.getAttribute("content") ?? "",
+        twitterCard:
+          document.querySelector('meta[name="twitter:card"]')?.getAttribute("content") ?? "",
+        h1Count: document.querySelectorAll("h1").length,
+        headerCount: document.querySelectorAll("header").length,
+        navCount: document.querySelectorAll("nav").length,
+        mainCount: document.querySelectorAll("main").length,
+        footerCount: document.querySelectorAll("footer").length,
+        jsonLd: Array.from(document.querySelectorAll('script[type="application/ld+json"]')).map(
+          (el) => el.textContent ?? "",
+        ),
+      }));
+
+      expect(meta.description.length).toBeGreaterThan(40);
+      expect(seenDescriptions.has(meta.description)).toBe(false);
+      seenDescriptions.add(meta.description);
+      expect(meta.canonical).toContain(r.path === "/" ? "ascii-mocha-nu.vercel.app" : r.path);
+      expect(meta.ogTitle.length).toBeGreaterThan(5);
+      expect(meta.twitterCard).toBe("summary_large_image");
+      expect(meta.h1Count).toBe(1);
+      expect(meta.headerCount).toBeGreaterThanOrEqual(1);
+      expect(meta.navCount).toBeGreaterThanOrEqual(1);
+      expect(meta.mainCount).toBe(1);
+      expect(meta.footerCount).toBe(1);
+
+      if (r.path === "/") {
+        expect(meta.jsonLd.length).toBeGreaterThanOrEqual(1);
+        const parsed = JSON.parse(meta.jsonLd[0]!);
+        expect(Array.isArray(parsed)).toBe(true);
+        expect(parsed.some((item: { "@type"?: string }) => item["@type"] === "SoftwareApplication")).toBe(true);
+        expect(parsed.some((item: { "@type"?: string }) => item["@type"] === "HowTo")).toBe(true);
+      }
+    }
+
+    // Validate exact watermark styling and non-overlap across desktop, tablet, and mobile
+    for (const vp of [
+      { width: 1280, height: 800 },
+      { width: 768, height: 1024 },
+      { width: 375, height: 812 },
+      { width: 320, height: 568 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto("/");
+
+      const wm = page.locator(".watermark");
+      await expect(wm).toBeVisible();
+      const wmInfo = await wm.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        return {
+          text: el.textContent?.trim(),
+          position: cs.position,
+          fontSize: cs.fontSize,
+          left: cs.left,
+          whiteSpace: cs.whiteSpace,
+          pointerEvents: cs.pointerEvents,
+          userSelect: cs.userSelect,
+          opacity: Number(cs.opacity),
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+        };
+      });
+
+      expect(wmInfo.text).toBe(EXPECTED_WATERMARK);
+      expect(wmInfo.position).toBe("fixed");
+      expect(wmInfo.fontSize).toBe("25px");
+      expect(wmInfo.left).toBe("16px");
+      expect(wmInfo.whiteSpace).toBe("nowrap");
+      expect(wmInfo.pointerEvents).toBe("none");
+      expect(wmInfo.userSelect).toBe("none");
+      expect(wmInfo.opacity).toBeGreaterThan(0.5);
+      expect(wmInfo.opacity).toBeLessThan(0.6);
+      expect(wmInfo.right).toBeLessThanOrEqual(vp.width);
+      console.log(`WATERMARK_${vp.width}x${vp.height}:`, JSON.stringify(wmInfo));
+
+      if (vp.width < 768) {
+        // Ensure mobile bottom nav links stay strictly above the watermark top edge
+        const navLinkBoxes = await page
+          .locator('nav[aria-label="Mobile navigation"] a')
+          .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
+        for (const bottom of navLinkBoxes) {
+          expect(bottom).toBeLessThanOrEqual(wmInfo.top + 1);
+        }
+      }
+    }
+  });
 });

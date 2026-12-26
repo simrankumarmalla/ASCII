@@ -59,5 +59,12 @@ describe("Export Safety & Format Integrity", () => {
     expect(html).toContain("<!DOCTYPE html>");
     expect(html).toContain("<pre class=\"ascii-art\">");
     expect(html).not.toContain("<script>alert(1)</script>");
+
+    // Website watermark must never leak into exported artwork
+    for (const exported of [txt, svg, html]) {
+      expect(exported).not.toContain("simran0xshade");
+      expect(exported).not.toContain("𝐈𝐆:");
+      expect(exported).not.toContain("𝐬𝐢𝐦𝐫𝐚𝐧𝟎𝐱𝐬𝐡𝐚𝐝𝐞");
+    }
   });
 });

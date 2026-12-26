@@ -180,10 +180,12 @@ export function HomeInteractivePreview() {
       </div>
 
       {/* Live Interactive Canvas */}
-      <div className="relative flex items-center justify-center bg-[#050608] p-4 min-h-[340px] sm:min-h-[420px]">
+      <figure className="relative m-0 flex items-center justify-center bg-[#050608] p-4 min-h-[340px] sm:min-h-[420px]">
         {grid ? (
           <canvas
             ref={canvasRef}
+            role="img"
+            aria-label={`Interactive ASCII art preview rendered in ${activePreset.name} style`}
             onPointerDown={(e) => {
               if (!canvasRef.current) return;
               pointerCtrlRef.current.handlePointerDown(e, canvasRef.current, {
@@ -235,16 +237,18 @@ export function HomeInteractivePreview() {
               objectFit: "contain",
             }}
             className="touch-canvas-stage cursor-crosshair rounded"
-          />
+          >
+            Interactive Photo to ASCII sample preview generated locally in HTML5 Canvas.
+          </canvas>
         ) : (
           <div className="h-[340px] w-full animate-pulse rounded-lg bg-white/[0.03]" />
         )}
 
-        <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/75 px-2.5 py-1 text-[10px] text-zinc-400 backdrop-blur-sm">
+        <figcaption className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/75 px-2.5 py-1 text-[10px] text-zinc-400 backdrop-blur-sm">
           <MousePointerClick className="h-3 w-3 text-cyan-400" />
           <span>Tap, drag, or move cursor to interact</span>
-        </div>
-      </div>
+        </figcaption>
+      </figure>
     </div>
   );
 }

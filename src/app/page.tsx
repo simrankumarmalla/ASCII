@@ -1,8 +1,5 @@
-"use client";
-
-import React from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowRight,
   BookOpen,
@@ -11,64 +8,89 @@ import {
   FolderOpen,
   Lock,
   Sliders,
+  Sparkles,
+  Waves,
 } from "lucide-react";
+import { HomeImportClient } from "@/components/home/HomeImportClient";
 import { HomeInteractivePreview } from "@/components/home/HomeInteractivePreview";
-import { PhotoImportZone } from "@/components/upload/PhotoImportZone";
-import { useStudio } from "@/context/StudioProvider";
+import { RecentProjectsSection } from "@/components/home/RecentProjectsSection";
+import {
+  HOME_HOW_TO_STEPS,
+  buildHowToJsonLd,
+  buildPageMetadata,
+  buildSoftwareAppJsonLd,
+} from "@/lib/seo";
 
-const HOW_TO_STEPS = [
+export const metadata: Metadata = buildPageMetadata({
+  title: "ASCII STUDIO — Free Photo to ASCII Converter & Art Generator",
+  description:
+    "Convert images to crisp ASCII art online with ASCII Studio — a free, privacy-first Photo to ASCII Converter, ASCII Portrait Generator, and Animated ASCII Art Creator running locally in your browser.",
+  path: "/",
+  keywords: [
+    "ASCII Studio",
+    "Photo to ASCII Converter",
+    "Image to ASCII Converter Online",
+    "Free ASCII Art Generator",
+    "ASCII Portrait Generator",
+    "Animated ASCII Art",
+    "Interactive ASCII Art Creator",
+  ],
+});
+
+const CAPABILITIES = [
   {
-    step: "01",
-    title: "Import & Frame Your Photo",
-    summary:
-      "Drag in a JPG, PNG, WebP, BMP, or GIF (or paste with Ctrl+V). Use Crop / Rotate to frame faces tightly before converting.",
-    tip: "Better result: Tightly cropped portraits with clear lighting produce dramatically sharper facial details than wide, distant shots.",
+    title: "Photo & Portrait Accuracy",
+    description:
+      "Eight real pixel-to-ASCII algorithms—including Standard Luminance, Adaptive Contrast, Sobel Edge-Aware contours, Floyd–Steinberg dithering, Glyph shape matching, and optional MediaPipe facial landmark enhancement—preserve recognizable eyes, shadows, and proportions.",
+    icon: Sparkles,
   },
   {
-    step: "02",
-    title: "Choose Detail & Algorithm",
-    summary:
-      "Start with a Quick Style, set Columns to 120–180 for crisp balance, and choose the rendering algorithm suited to your subject.",
-    tip: "Better result: Use Adaptive Contrast or Portrait Enhancement for faces, Edge-Aware for line art/buildings, and Dithering for retro prints.",
+    title: "Interactive Waves & Character Motion",
+    description:
+      "Built as an Interactive ASCII Art Creator: tap or drag anywhere on the canvas to trigger expanding digital ripple waves, and toggle Character Motion to smoothly cycle actual glyphs across your selected or custom character set.",
+    icon: Waves,
   },
   {
-    step: "03",
-    title: "Tune Tone & Character Ramp",
-    summary:
-      "Open the Tone tab to nudge Contrast (+10 to +25) and Sharpness, then pick Detailed 70-Glyph for smooth shading or Minimal for bold silhouettes.",
-    tip: "Better result: Dark or flat photos come alive by nudging Exposure (+0.2 EV) and Brightness (+8) before raising Contrast.",
-  },
-  {
-    step: "04",
-    title: "Animate, Preview & Export",
-    summary:
-      "Move your cursor across the canvas for live physics, test reveal animations or Animation Studio, and export to PNG, SVG, HTML, TXT, or GIF.",
-    tip: "Better result: Use SVG or 2x–3x PNG for sharp prints and posters, or Transparent PNG for overlays on dark websites.",
+    title: "Local Processing & Clean Exports",
+    description:
+      "All conversion runs inside Web Workers and Canvas 2D with zero uploads to external servers. Export watermark-free TXT, PNG, JPG, SVG, self-contained HTML, animated GIF, or batch ZIP archives.",
+    icon: Lock,
   },
 ];
 
 export default function HomePage() {
-  const router = useRouter();
-  const { projects, openSavedProject } = useStudio();
+  const softwareJsonLd = buildSoftwareAppJsonLd();
+  const howToJsonLd = buildHowToJsonLd();
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8 space-y-14">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify([softwareJsonLd, howToJsonLd]).replaceAll("<", "\\u003c"),
+        }}
+      />
+
       {/* Studio Workspace Hero */}
-      <section className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] items-start">
+      <section aria-labelledby="hero-heading" className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] items-start">
         <div className="space-y-6 pt-1">
           <div className="space-y-3">
-            <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-white leading-[1.08]">
+            <h1
+              id="hero-heading"
+              className="text-3xl sm:text-5xl font-semibold tracking-tight text-white leading-[1.08]"
+            >
               Transform Images Into ASCII Art.
             </h1>
             <p className="max-w-xl text-sm sm:text-base text-zinc-400 leading-relaxed">
-              Upload any photograph to convert, customize, animate portraits, and export in seconds.
-              All image processing happens locally inside your browser.
+              ASCII Studio is a free Photo to ASCII Converter and interactive ASCII art creator.
+              Upload any photograph to convert portraits, customize character sets, animate text
+              glyphs, and export artwork directly in your browser with zero server uploads.
             </p>
           </div>
 
-          <PhotoImportZone onImported={() => router.push("/editor")} />
+          <HomeImportClient />
 
-          <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-zinc-400">
+          <nav aria-label="Workspace shortcuts" className="flex flex-wrap items-center gap-4 pt-1 text-xs text-zinc-400">
             <Link
               href="/editor"
               className="inline-flex items-center gap-1.5 font-medium text-zinc-200 hover:text-white transition"
@@ -102,11 +124,38 @@ export default function HomePage() {
               <Lock className="h-3 w-3" />
               <span>No account or upload required</span>
             </span>
-          </div>
+          </nav>
         </div>
 
         {/* Live Interactive ASCII Stage */}
         <HomeInteractivePreview />
+      </section>
+
+      {/* Core Capabilities (static crawlable HTML describing engine & features) */}
+      <section aria-labelledby="capabilities-heading" className="space-y-5 border-t border-white/[0.08] pt-10">
+        <div className="space-y-1">
+          <h2 id="capabilities-heading" className="text-xl font-semibold text-white">
+            Browser-First Image to ASCII Converter
+          </h2>
+          <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl">
+            Designed for fast desktop and mobile editing with authentic character-density mapping,
+            animated ASCII art playback, and local IndexedDB project management.
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {CAPABILITIES.map(({ title, description, icon: Icon }) => (
+            <article
+              key={title}
+              className="rounded-2xl border border-white/[0.08] bg-[#101217] p-4 space-y-2"
+            >
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+                <Icon className="h-4 w-4 text-cyan-400 shrink-0" />
+                <span>{title}</span>
+              </h3>
+              <p className="text-xs text-zinc-400 leading-relaxed">{description}</p>
+            </article>
+          ))}
+        </div>
       </section>
 
       {/* How to Use & Best Results Guide */}
@@ -135,83 +184,30 @@ export default function HomePage() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {HOW_TO_STEPS.map((item) => (
+          {HOME_HOW_TO_STEPS.map((item) => (
             <article
               key={item.step}
               className="flex flex-col justify-between rounded-2xl border border-white/[0.08] bg-[#101217] p-4 space-y-3"
             >
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono-studio text-[11px] font-semibold text-cyan-400">
-                    STEP {item.step}
-                  </span>
-                </div>
+                <span className="block font-mono-studio text-[11px] font-semibold text-cyan-400">
+                  STEP {item.step}
+                </span>
                 <h3 className="text-sm font-semibold text-zinc-100">{item.title}</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">{item.summary}</p>
               </div>
 
-              <div className="rounded-xl border border-white/[0.06] bg-[#090a0d] p-2.5 text-[11px] text-zinc-300 leading-relaxed flex items-start gap-2">
+              <p className="rounded-xl border border-white/[0.06] bg-[#090a0d] p-2.5 text-[11px] text-zinc-300 leading-relaxed flex items-start gap-2">
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
                 <span>{item.tip}</span>
-              </div>
+              </p>
             </article>
           ))}
         </div>
       </section>
 
-      {/* Recently Edited Artworks */}
-      {projects.length > 0 && (
-        <section className="space-y-4 border-t border-white/[0.07] pt-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-semibold text-white">Recent Projects</h2>
-              <p className="text-xs text-zinc-500">Stored locally in your browser.</p>
-            </div>
-            <Link href="/gallery" className="text-xs font-medium text-zinc-300 hover:text-white">
-              View All →
-            </Link>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {projects.slice(0, 4).map((proj) => (
-              <div
-                key={proj.id}
-                className="rounded-xl border border-white/[0.08] bg-[#101217] p-3 space-y-2.5"
-              >
-                {proj.thumbnailDataUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={proj.thumbnailDataUrl}
-                    alt={proj.name}
-                    className="h-32 w-full rounded-lg object-cover bg-black border border-white/[0.06]"
-                  />
-                ) : (
-                  <pre className="h-32 overflow-hidden rounded-lg bg-black p-2 font-mono-studio text-[6px] text-zinc-300">
-                    {proj.asciiTextSnapshot}
-                  </pre>
-                )}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-xs font-medium text-zinc-100">{proj.name}</h3>
-                    <p className="text-[11px] text-zinc-500">
-                      {proj.columns}×{proj.rows}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void openSavedProject(proj).then(() => router.push("/editor"));
-                    }}
-                    className="rounded-md border border-white/[0.1] bg-white/[0.05] px-2.5 py-1 text-[11px] font-medium text-zinc-100 hover:bg-white/[0.1] shrink-0"
-                  >
-                    Open
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* Recently Edited Artworks (client IndexedDB hydrated) */}
+      <RecentProjectsSection />
     </div>
   );
 }

@@ -1,37 +1,58 @@
 import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/navigation/AppShell";
 import { StudioProvider } from "@/context/StudioProvider";
+import { OG_IMAGE_PATH, SITE_NAME, SITE_URL } from "@/lib/seo";
 import "@/styles/globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://ascii-studio.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "ASCII STUDIO — Browser-First Photo-to-ASCII Art Converter",
+    default: "ASCII STUDIO — Free Photo to ASCII Converter & Art Generator",
     template: "%s | ASCII STUDIO",
   },
   description:
-    "Convert photographs into highly detailed ASCII artwork, animated portraits, interactive cursor canvases, and exportable TXT, PNG, JPG, SVG, HTML, and GIF creations directly in your browser.",
+    "Transform photographs into detailed ASCII art, animated portraits, and interactive glyph waves directly in your browser. Zero server uploads — export TXT, PNG, JPG, SVG, HTML, and GIF.",
   keywords: [
-    "photo to ascii",
-    "ascii art converter",
-    "ascii portrait animation",
-    "browser image processing",
-    "ascii svg exporter",
-    "ascii gif generator",
+    "ASCII Studio",
+    "Photo to ASCII Converter",
+    "Image to ASCII Converter Online",
+    "Free ASCII Art Generator",
+    "ASCII Portrait Generator",
+    "Animated ASCII Art",
+    "Interactive ASCII Art Creator",
   ],
+  authors: [{ name: "simran0xshade" }],
+  creator: "simran0xshade",
+  robots: {
+    index: true,
+    follow: true,
+  },
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
-    title: "ASCII STUDIO — Transform Images Into ASCII Art",
+    title: "ASCII STUDIO — Free Photo to ASCII Converter",
     description:
-      "Professional browser-first Photo-to-ASCII editor with 8 conversion algorithms, 15+ styles, portrait animation, reveal effects, and local IndexedDB projects.",
+      "Browser-first Photo to ASCII art editor with 8 conversion algorithms, 15+ styles, Character Motion, touch waves, portrait animation, and local IndexedDB projects.",
+    url: SITE_URL,
+    siteName: SITE_NAME,
     type: "website",
-    images: ["/icons/og-preview.svg"],
+    locale: "en_US",
+    images: [
+      {
+        url: OG_IMAGE_PATH,
+        width: 1200,
+        height: 630,
+        alt: "ASCII STUDIO — Transform Images Into ASCII Art",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "ASCII STUDIO — Photo-to-ASCII Workstation",
+    title: "ASCII STUDIO — Photo to ASCII Converter",
     description:
-      "100% browser-based Photo-to-ASCII conversion with zero server uploads.",
-    images: ["/icons/og-preview.svg"],
+      "100% browser-based Photo to ASCII conversion with zero server uploads.",
+    images: [OG_IMAGE_PATH],
   },
   icons: {
     icon: "/icons/icon.svg",
@@ -41,6 +62,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: "#050608",
 };
 

@@ -1,4 +1,3 @@
-import JSZip from "jszip";
 import { createAsciiHtmlBlob } from "@/export/html-exporter";
 import { createAsciiRasterBlob } from "@/export/image-exporter";
 import { createAsciiSvgBlob } from "@/export/svg-exporter";
@@ -24,6 +23,7 @@ export async function exportBatchZip(
     throw new Error("Batch ZIP export supports TXT, PNG, JPG, SVG, and HTML formats.");
   }
 
+  const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   const usedNames = new Map<string, number>();
 
