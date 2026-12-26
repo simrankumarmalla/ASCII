@@ -232,6 +232,48 @@ export interface CursorConfig {
   recoveryTimeMs: number; // 150..2500
 }
 
+export type WaveStyle =
+  | "circular-ripple"
+  | "radial-wave"
+  | "double-ripple"
+  | "concentric"
+  | "displacement"
+  | "brightness"
+  | "distortion"
+  | "trail"
+  | "scattering";
+
+export interface WaveConfig {
+  enabled: boolean;
+  style: WaveStyle;
+  speed: number; // 0.3..3.0
+  radius: number; // 60..420 px
+  intensity: number; // 0.2..2.5
+  durationMs: number; // 400..4000
+  rings: number; // 1..6
+  distortion: number; // 0..2.0
+  glowIntensity: number; // 0..2.0
+  frequency: number; // 0.5..3.5
+  trailOnDrag: boolean;
+}
+
+export type CharacterMotionMode =
+  | "sequential"
+  | "randomized"
+  | "luminance-preserved"
+  | "wave-reactive"
+  | "global-flow";
+
+export interface CharacterMotionConfig {
+  enabled: boolean;
+  playing: boolean;
+  mode: CharacterMotionMode;
+  speed: number; // 0.2..3.0
+  changeFrequency: number; // 0.5..12.0 steps/sec
+  intensity: number; // 0.1..1.0
+  reactToWave: boolean;
+}
+
 export interface FacialAnimationConfig {
   enabled: boolean;
   playing: boolean;
@@ -294,6 +336,8 @@ export interface SavedProject {
   transform: ImageTransform;
   revealConfig: RevealConfig;
   cursorConfig: CursorConfig;
+  waveConfig?: WaveConfig;
+  characterMotionConfig?: CharacterMotionConfig;
   animationConfig: FacialAnimationConfig;
   imageMeta: LoadedImageMeta | null;
   imageBlob: Blob | null;

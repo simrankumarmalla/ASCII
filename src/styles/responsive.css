@@ -1,0 +1,41 @@
+/* Mobile-first responsive helpers and touch interaction utilities */
+
+.touch-canvas-stage {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-sheet-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (pointer: coarse) {
+  input[type="range"].studio-slider {
+    height: 10px;
+  }
+
+  input[type="range"].studio-slider::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+  }
+
+  input[type="range"].studio-slider::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* Hide scrollbars cleanly on compact horizontal chip ribbons */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

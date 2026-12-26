@@ -23,9 +23,11 @@ import {
   DEFAULT_ANIMATION_CONFIG,
   DEFAULT_APP_SETTINGS,
   DEFAULT_ASCII_SETTINGS,
+  DEFAULT_CHARACTER_MOTION_CONFIG,
   DEFAULT_CURSOR_CONFIG,
   DEFAULT_IMAGE_TRANSFORM,
   DEFAULT_REVEAL_CONFIG,
+  DEFAULT_WAVE_CONFIG,
 } from "@/core/presets";
 import { computeCanvasLogicalSize, renderAsciiToCanvas } from "@/rendering/canvas-renderer";
 import { PerformanceManager } from "@/rendering/performance-manager";
@@ -56,6 +58,7 @@ import type {
   AppSettings,
   AsciiGridResult,
   AsciiSettings,
+  CharacterMotionConfig,
   CursorConfig,
   FacialAnimationConfig,
   FacialLandmarksResult,
@@ -66,6 +69,7 @@ import type {
   SavedProject,
   SecurityLockConfig,
   StylePreset,
+  WaveConfig,
 } from "@/types/ascii";
 import { BUILTIN_SAMPLES, loadSampleImage, type SampleSpec } from "@/utils/sample-generator";
 import { asciiWorkerClient } from "@/workers/worker-client";
@@ -107,6 +111,7 @@ interface StudioContextValue {
   grid: AsciiGridResult | null;
   isConverting: boolean;
   isImporting: boolean;
+  importProgress: { active: boolean; percent: number; label: string };
   errorMessage: string | null;
   clearError: () => void;
   statusBanner: string | null;
@@ -123,13 +128,17 @@ interface StudioContextValue {
   isDetectingLandmarks: boolean;
   runFacialDetection: (options?: { allowEstimateFallback?: boolean }) => Promise<void>;
 
-  // Reveal, cursor, portrait animation
+  // Reveal, cursor, wave, character motion, portrait animation
   revealConfig: RevealConfig;
   updateRevealConfig: (patch: Partial<RevealConfig>) => void;
   revealTriggerCount: number;
   triggerRevealPlayback: () => void;
   cursorConfig: CursorConfig;
   updateCursorConfig: (patch: Partial<CursorConfig>) => void;
+  waveConfig: WaveConfig;
+  updateWaveConfig: (patch: Partial<WaveConfig>) => void;
+  characterMotionConfig: CharacterMotionConfig;
+  updateCharacterMotionConfig: (patch: Partial<CharacterMotionConfig>) => void;
   animationConfig: FacialAnimationConfig;
   updateAnimationConfig: (patch: Partial<FacialAnimationConfig>) => void;
 
@@ -189,6 +198,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [revealConfig, setRevealConfig] = useState<RevealConfig>(DEFAULT_REVEAL_CONFIG);
   const [revealTriggerCount, setRevealTriggerCount] = useState(0);
   const [cursorConfig, setCursorConfig] = useState<CursorConfig>(DEFAULT_CURSOR_CONFIG);
+  const [waveConfig, setWaveConfig] = useState<WaveConfig>(DEFAULT_WAVE_CONFIG);
+  const [characterMotionConfig, setCharacterMotionConfig] = useState<CharacterMotionConfig>(
+    DEFAULT_CHARACTER_MOTION_CONFIG,
+  );
   const [animationConfig, setAnimationConfig] = useState<FacialAnimationConfig>(
     DEFAULT_ANIMATION_CONFIG,
   );
@@ -196,6 +209,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
   const [grid, setGrid] = useState<AsciiGridResult | null>(null);
   const [isConverting, setIsConverting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState({
+    active: false,
+    percent: 0,
+    label: "",
+  });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
@@ -512,6 +530,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         transform,
         revealConfig,
         cursorConfig,
+        waveConfig,
+        characterMotionConfig,
         animationConfig,
         imageMeta: activeImage.meta,
         imageBlob: activeImage.blob,
@@ -526,6 +546,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     transform,
     revealConfig,
     cursorConfig,
+    waveConfig,
+    characterMotionConfig,
     animationConfig,
   ]);
 
@@ -572,12 +594,23 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       const files = Array.from(fileList);
       if (files.length === 0) return;
       setIsImporting(true);
+      setImportProgress({
+        active: true,
+        percent: 8,
+        label: `Preparing ${files.length} image${files.length > 1 ? "s" : ""}...`,
+      });
       setErrorMessage(null);
 
       const imported: ImportedImageItem[] = [];
       const errors: string[] = [];
 
-      for (const file of files) {
+      for (let idx = 0; idx < files.length; idx++) {
+        const file = files[idx]!;
+        setImportProgress({
+          active: true,
+          percent: Math.round(((idx + 0.35) / files.length) * 85),
+          label: `Decoding ${file.name} (${idx + 1}/${files.length})...`,
+        });
         try {
           const item = await importImageFile(file, file.name, appSettings.maxUploadMb);
           imported.push(item);
@@ -587,6 +620,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (imported.length > 0) {
+        setImportProgress({
+          active: true,
+          percent: 94,
+          label: "Building ASCII artwork...",
+        });
         await registerImportedItems(imported);
         setStatusBanner(
           `Loaded ${imported.length} image${imported.length > 1 ? "s" : ""} locally in browser.`,
@@ -596,6 +634,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
         setErrorMessage(errors.join(" "));
       }
       setIsImporting(false);
+      setImportProgress({ active: false, percent: 100, label: "" });
     },
     [appSettings.maxUploadMb, registerImportedItems],
   );
@@ -794,6 +833,14 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setCursorConfig((prev) => ({ ...prev, ...patch }));
   }, []);
 
+  const updateWaveConfig = useCallback((patch: Partial<WaveConfig>) => {
+    setWaveConfig((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const updateCharacterMotionConfig = useCallback((patch: Partial<CharacterMotionConfig>) => {
+    setCharacterMotionConfig((prev) => ({ ...prev, ...patch }));
+  }, []);
+
   const updateAnimationConfig = useCallback((patch: Partial<FacialAnimationConfig>) => {
     setAnimationConfig((prev) => ({ ...prev, ...patch }));
   }, []);
@@ -852,6 +899,8 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
           transform,
           revealConfig,
           cursorConfig,
+          waveConfig,
+          characterMotionConfig,
           animationConfig,
           imageMeta: activeImage?.meta ?? null,
           imageBlob: activeImage?.blob ?? null,
@@ -875,6 +924,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     [
       activeImage,
       animationConfig,
+      characterMotionConfig,
       cursorConfig,
       grid,
       projectId,
@@ -883,6 +933,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
       revealConfig,
       settings,
       transform,
+      waveConfig,
     ],
   );
 
@@ -894,6 +945,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setTransform({ ...DEFAULT_IMAGE_TRANSFORM, ...project.transform });
     setRevealConfig({ ...DEFAULT_REVEAL_CONFIG, ...project.revealConfig });
     setCursorConfig({ ...DEFAULT_CURSOR_CONFIG, ...project.cursorConfig });
+    setWaveConfig({ ...DEFAULT_WAVE_CONFIG, ...(project.waveConfig ?? {}) });
+    setCharacterMotionConfig({
+      ...DEFAULT_CHARACTER_MOTION_CONFIG,
+      ...(project.characterMotionConfig ?? {}),
+    });
     setAnimationConfig({ ...DEFAULT_ANIMATION_CONFIG, ...project.animationConfig });
 
     if (project.imageBlob) {
@@ -944,6 +1000,11 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     setTransform({ ...DEFAULT_IMAGE_TRANSFORM, ...pendingRecoveryDraft.transform });
     setRevealConfig({ ...DEFAULT_REVEAL_CONFIG, ...pendingRecoveryDraft.revealConfig });
     setCursorConfig({ ...DEFAULT_CURSOR_CONFIG, ...pendingRecoveryDraft.cursorConfig });
+    setWaveConfig({ ...DEFAULT_WAVE_CONFIG, ...(pendingRecoveryDraft.waveConfig ?? {}) });
+    setCharacterMotionConfig({
+      ...DEFAULT_CHARACTER_MOTION_CONFIG,
+      ...(pendingRecoveryDraft.characterMotionConfig ?? {}),
+    });
     setAnimationConfig({
       ...DEFAULT_ANIMATION_CONFIG,
       ...pendingRecoveryDraft.animationConfig,
@@ -1035,6 +1096,7 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     grid,
     isConverting,
     isImporting,
+    importProgress,
     errorMessage,
     clearError: () => setErrorMessage(null),
     statusBanner,
@@ -1053,6 +1115,10 @@ export function StudioProvider({ children }: { children: React.ReactNode }) {
     triggerRevealPlayback,
     cursorConfig,
     updateCursorConfig,
+    waveConfig,
+    updateWaveConfig,
+    characterMotionConfig,
+    updateCharacterMotionConfig,
     animationConfig,
     updateAnimationConfig,
 

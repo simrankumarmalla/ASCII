@@ -12,6 +12,7 @@
 @import "@fontsource/fira-code/500.css";
 @import "@fontsource/space-mono/400.css";
 @import "@fontsource/space-mono/700.css";
+@import "./responsive.css";
 
 :root {
   --bg-obsidian: #08090c;

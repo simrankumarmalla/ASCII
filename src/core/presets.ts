@@ -1,6 +1,7 @@
 import type {
   AppSettings,
   AsciiSettings,
+  CharacterMotionConfig,
   CharacterRampId,
   ColorPaletteId,
   CursorConfig,
@@ -10,6 +11,7 @@ import type {
   RevealConfig,
   SkinTonePresetId,
   StylePreset,
+  WaveConfig,
 } from "@/types/ascii";
 
 export const SKIN_TONE_PRESETS: Record<
@@ -183,6 +185,30 @@ export const DEFAULT_CURSOR_CONFIG: CursorConfig = {
   intensity: 0.85,
   speed: 1.25,
   recoveryTimeMs: 750,
+};
+
+export const DEFAULT_WAVE_CONFIG: WaveConfig = {
+  enabled: true,
+  style: "circular-ripple",
+  speed: 1.2,
+  radius: 210,
+  intensity: 1.0,
+  durationMs: 1450,
+  rings: 3,
+  distortion: 1.0,
+  glowIntensity: 1.0,
+  frequency: 1.4,
+  trailOnDrag: true,
+};
+
+export const DEFAULT_CHARACTER_MOTION_CONFIG: CharacterMotionConfig = {
+  enabled: false,
+  playing: true,
+  mode: "luminance-preserved",
+  speed: 1.0,
+  changeFrequency: 4.0,
+  intensity: 0.75,
+  reactToWave: true,
 };
 
 export const DEFAULT_ANIMATION_CONFIG: FacialAnimationConfig = {

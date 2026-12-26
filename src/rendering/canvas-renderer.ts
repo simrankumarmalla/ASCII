@@ -22,11 +22,19 @@ export interface PointerAura {
   strength: number; // 0..1
 }
 
+export interface WaveRingOverlay {
+  x: number; // unzoomed logical px
+  y: number;
+  radius: number;
+  alpha: number;
+}
+
 export interface RenderOptions {
   zoom?: number;
   dpr?: number;
   dynamicFrame?: DynamicCellFrame | null;
   pointerAura?: PointerAura | null;
+  waveRings?: WaveRingOverlay[];
   backgroundEffect?: RevealConfig["backgroundEffect"];
   landmarksOverlay?: FacialLandmarksResult | null;
   showLandmarksOverlay?: boolean;
@@ -115,6 +123,18 @@ export function renderAsciiToCanvas(
     grad.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, layout.width, layout.height);
+  }
+
+  // Optional subtle expanding wave wavefronts behind glyphs
+  if (options.waveRings && options.waveRings.length > 0) {
+    ctx.lineWidth = Math.max(1, 1.35 * zoom);
+    for (const ring of options.waveRings) {
+      if (ring.alpha <= 0.01) continue;
+      ctx.strokeStyle = `rgba(34, 211, 238, ${Math.min(0.42, ring.alpha).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(ring.x * zoom, ring.y * zoom, ring.radius * zoom, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   }
 
   // Smooth interactive cursor aura behind ASCII glyphs

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { AsciiAnimationController } from "@/animation/animation-controller";
 import { useStudio } from "@/context/StudioProvider";
+import { UnifiedPointerController } from "@/interaction/pointer-controller";
 import { computeCanvasLogicalSize } from "@/rendering/canvas-renderer";
 
 interface FullscreenAsciiModalProps {
@@ -29,6 +30,10 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
     updateRevealConfig,
     cursorConfig,
     updateCursorConfig,
+    waveConfig,
+    updateWaveConfig,
+    characterMotionConfig,
+    updateCharacterMotionConfig,
     landmarks,
     showLandmarksOverlay,
     performanceManager,
@@ -38,6 +43,7 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
   const rootRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<AsciiAnimationController | null>(null);
+  const pointerControllerRef = useRef<UnifiedPointerController>(new UnifiedPointerController());
 
   const [hudVisible, setHudVisible] = useState(true);
   const [zoom, setZoom] = useState(1);
@@ -114,6 +120,8 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
         settings,
         revealConfig,
         cursorConfig,
+        waveConfig,
+        characterMotionConfig,
         zoom,
         landmarks,
         showLandmarksOverlay,
@@ -142,6 +150,8 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
       settings,
       revealConfig,
       cursorConfig,
+      waveConfig,
+      characterMotionConfig,
       zoom,
       landmarks,
       showLandmarksOverlay,
@@ -154,6 +164,8 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
     settings,
     revealConfig,
     cursorConfig,
+    waveConfig,
+    characterMotionConfig,
     zoom,
     landmarks,
     showLandmarksOverlay,
@@ -175,6 +187,8 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
       settings,
       revealConfig: { ...revealConfig, mode: modeToUse },
       cursorConfig,
+      waveConfig,
+      characterMotionConfig,
       zoom,
       landmarks,
       showLandmarksOverlay,
@@ -210,28 +224,89 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
       <div style={{ transform: `translate(${pan.x}px, ${pan.y}px)` }}>
         <canvas
           ref={canvasRef}
+          className={waveConfig.enabled || cursorConfig.enabled ? "touch-canvas-stage" : ""}
+          onPointerDown={(e) => {
+            if (!canvasRef.current) return;
+            if (waveConfig.enabled || cursorConfig.enabled) e.stopPropagation();
+            pointerControllerRef.current.handlePointerDown(e, canvasRef.current, {
+              getLogicalSize: () => logical,
+              getZoom: () => zoom,
+            });
+          }}
           onPointerMove={(e) => {
-            if (!cursorConfig.enabled || dragging || !canvasRef.current) return;
-            const rect = canvasRef.current.getBoundingClientRect();
-            const sx = rect.width > 0 ? logical.width / rect.width : 1;
-            const sy = rect.height > 0 ? logical.height / rect.height : 1;
-            controllerRef.current?.updatePointer(
-              true,
-              ((e.clientX - rect.left) * sx) / Math.max(0.1, zoom),
-              ((e.clientY - rect.top) * sy) / Math.max(0.1, zoom),
+            if (dragging || !canvasRef.current) return;
+            pointerControllerRef.current.handlePointerMove(
+              e,
+              canvasRef.current,
+              { getLogicalSize: () => logical, getZoom: () => zoom },
+              {
+                onWaveTap: (x, y) => {
+                  if (waveConfig.enabled && !effectiveReducedMotion) {
+                    controllerRef.current?.triggerWaveAt(x, y, 1.0);
+                  }
+                },
+                onWaveTrail: (x, y) => {
+                  if (waveConfig.enabled && waveConfig.trailOnDrag && !effectiveReducedMotion) {
+                    controllerRef.current?.triggerWaveAt(x, y, 0.55);
+                  }
+                },
+                onPointerHover: (active, x, y) => {
+                  if (cursorConfig.enabled && !effectiveReducedMotion) {
+                    controllerRef.current?.updatePointer(active, x, y);
+                  }
+                },
+                onTapExplosion: (x, y) => {
+                  if (cursorConfig.enabled && !effectiveReducedMotion) {
+                    controllerRef.current?.triggerExplosion(x, y);
+                  }
+                },
+              },
+              {
+                allowHover: cursorConfig.enabled,
+                allowDragTrail: waveConfig.enabled && waveConfig.trailOnDrag,
+              },
             );
           }}
-          onPointerLeave={() => controllerRef.current?.updatePointer(false, 0, 0)}
-          onClick={(e) => {
-            if (!cursorConfig.enabled || !canvasRef.current) return;
-            const rect = canvasRef.current.getBoundingClientRect();
-            const sx = rect.width > 0 ? logical.width / rect.width : 1;
-            const sy = rect.height > 0 ? logical.height / rect.height : 1;
-            controllerRef.current?.triggerExplosion(
-              ((e.clientX - rect.left) * sx) / Math.max(0.1, zoom),
-              ((e.clientY - rect.top) * sy) / Math.max(0.1, zoom),
+          onPointerUp={(e) => {
+            if (!canvasRef.current) return;
+            pointerControllerRef.current.handlePointerUp(
+              e,
+              canvasRef.current,
+              { getLogicalSize: () => logical, getZoom: () => zoom },
+              {
+                onWaveTap: (x, y) => {
+                  if (waveConfig.enabled && !effectiveReducedMotion) {
+                    controllerRef.current?.triggerWaveAt(x, y, 1.0);
+                  }
+                },
+                onWaveTrail: () => undefined,
+                onPointerHover: (active, x, y) => {
+                  if (cursorConfig.enabled && !effectiveReducedMotion) {
+                    controllerRef.current?.updatePointer(active, x, y);
+                  }
+                },
+                onTapExplosion: (x, y) => {
+                  if (cursorConfig.enabled && !effectiveReducedMotion) {
+                    controllerRef.current?.triggerExplosion(x, y);
+                  }
+                },
+              },
             );
           }}
+          onPointerCancel={(e) =>
+            pointerControllerRef.current.handlePointerCancel(e, {
+              onWaveTap: () => undefined,
+              onWaveTrail: () => undefined,
+              onPointerHover: (active, x, y) => controllerRef.current?.updatePointer(active, x, y),
+            })
+          }
+          onPointerLeave={() =>
+            pointerControllerRef.current.handlePointerLeave({
+              onWaveTap: () => undefined,
+              onWaveTrail: () => undefined,
+              onPointerHover: (active, x, y) => controllerRef.current?.updatePointer(active, x, y),
+            })
+          }
           style={{ width: `${logical.width}px`, height: `${logical.height}px` }}
         />
       </div>
@@ -301,8 +376,37 @@ export function FullscreenAsciiModal({ open, onClose }: FullscreenAsciiModalProp
 
           <button
             type="button"
+            onClick={() => updateWaveConfig({ enabled: !waveConfig.enabled })}
+            className={`min-h-[38px] rounded-lg border px-2.5 py-1.5 ${
+              waveConfig.enabled
+                ? "border-cyan-400 bg-cyan-500/15 text-cyan-300"
+                : "border-white/15 text-zinc-300"
+            }`}
+          >
+            Waves: {waveConfig.enabled ? "On" : "Off"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              updateCharacterMotionConfig({
+                enabled: !characterMotionConfig.enabled,
+                playing: !characterMotionConfig.enabled ? true : characterMotionConfig.playing,
+              })
+            }
+            className={`min-h-[38px] rounded-lg border px-2.5 py-1.5 ${
+              characterMotionConfig.enabled
+                ? "border-emerald-400 bg-emerald-500/15 text-emerald-300"
+                : "border-white/15 text-zinc-300"
+            }`}
+          >
+            Motion: {characterMotionConfig.enabled ? "On" : "Off"}
+          </button>
+
+          <button
+            type="button"
             onClick={() => updateCursorConfig({ enabled: !cursorConfig.enabled })}
-            className={`rounded-lg border px-2.5 py-1.5 ${
+            className={`min-h-[38px] rounded-lg border px-2.5 py-1.5 ${
               cursorConfig.enabled
                 ? "border-cyan-400 bg-cyan-500/15 text-cyan-300"
                 : "border-white/15 text-zinc-300"

@@ -13,6 +13,8 @@ import {
   Waves,
 } from "lucide-react";
 import { StudioSlider } from "@/components/common/StudioSlider";
+import { CharacterMotionPanel } from "@/components/editor/CharacterMotionPanel";
+import { WaveSettings } from "@/components/editor/WaveSettings";
 import { useStudio } from "@/context/StudioProvider";
 import {
   BUILT_IN_STYLE_PRESETS,
@@ -41,6 +43,8 @@ type TabId = "style" | "tone" | "fx";
 
 interface EditorControlsSidebarProps {
   onOpenPresets?: () => void;
+  embedded?: boolean;
+  defaultTab?: TabId;
 }
 
 const QUICK_PRESET_IDS = [
@@ -52,7 +56,11 @@ const QUICK_PRESET_IDS = [
   "outline-ascii",
 ];
 
-export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarProps) {
+export function EditorControlsSidebar({
+  onOpenPresets,
+  embedded = false,
+  defaultTab = "style",
+}: EditorControlsSidebarProps) {
   const {
     settings,
     updateSettings,
@@ -65,7 +73,7 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
     updateCursorConfig,
   } = useStudio();
 
-  const [tab, setTab] = useState<TabId>("style");
+  const [tab, setTab] = useState<TabId>(defaultTab);
   const [showAdvancedGrid, setShowAdvancedGrid] = useState(false);
   const [showPrecisionTone, setShowPrecisionTone] = useState(false);
 
@@ -108,8 +116,12 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
 
   return (
     <aside
-      aria-label="ASCII conversion controls"
-      className="flex flex-col rounded-2xl border border-white/[0.08] bg-[#101217] overflow-hidden"
+      aria-label={embedded ? "Mobile ASCII conversion controls" : "ASCII conversion controls"}
+      className={
+        embedded
+          ? "flex flex-col"
+          : "flex flex-col rounded-2xl border border-white/[0.08] bg-[#101217] overflow-hidden"
+      }
     >
       {/* Quick Style Presets Strip */}
       <div className="border-b border-white/[0.07] bg-[#13161d] px-3.5 py-2.5 space-y-2">
@@ -173,7 +185,13 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
       </div>
 
       {/* Tab Body */}
-      <div className="p-4 space-y-5 overflow-y-auto max-h-[calc(100vh-240px)] text-xs">
+      <div
+        className={
+          embedded
+            ? "p-1 space-y-5 text-xs"
+            : "p-4 space-y-5 overflow-y-auto max-h-[calc(100vh-240px)] text-xs"
+        }
+      >
         {tab === "style" && (
           <>
             {/* Detail / Resolution */}
@@ -753,8 +771,16 @@ export function EditorControlsSidebar({ onOpenPresets }: EditorControlsSidebarPr
 
         {tab === "fx" && (
           <>
+            {/* Character Motion (Glyph Cycling) */}
+            <CharacterMotionPanel />
+
+            {/* Touch-Responsive ASCII Waves */}
+            <div className="border-t border-white/[0.07] pt-3.5">
+              <WaveSettings />
+            </div>
+
             {/* Moving Fonts */}
-            <div className="space-y-3">
+            <div className="space-y-3 border-t border-white/[0.07] pt-3.5">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-zinc-200 font-medium">
                   <Waves className="h-3.5 w-3.5 text-cyan-400" />

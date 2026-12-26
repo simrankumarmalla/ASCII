@@ -214,9 +214,9 @@ function ExportModalInner({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
     >
-      <div className="w-full max-w-2xl rounded-2xl border border-slate-800 bg-[#0c0f14] p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div className="safe-pb w-full max-w-2xl rounded-t-2xl sm:rounded-2xl border border-slate-800 bg-[#0c0f14] p-4 sm:p-5 shadow-2xl max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
           <div className="flex items-center gap-2">
             <Download className="h-4 w-4 text-cyan-400" />

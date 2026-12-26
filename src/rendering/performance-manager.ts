@@ -1,20 +1,26 @@
 import type { PerformanceMode, PerformanceStats } from "@/types/ascii";
+import { PerformanceMonitor } from "@/utils/performance-monitor";
 
 export class PerformanceManager {
   private mode: PerformanceMode = "balanced";
-  private frameTimestamps: number[] = [];
+  private monitor = new PerformanceMonitor();
   private lastConversionMs = 0;
   private lastRenderMs = 0;
+  private currentFps = 0;
   private adaptiveScaleFactor = 1.0;
+  private throttledFpsCap = 60;
 
   public setMode(mode: PerformanceMode): void {
     this.mode = mode;
     if (mode === "ultra-quality") {
       this.adaptiveScaleFactor = 1.0;
+      this.throttledFpsCap = 60;
     } else if (mode === "battery-saver") {
       this.adaptiveScaleFactor = 0.72;
+      this.throttledFpsCap = 30;
     } else {
       this.adaptiveScaleFactor = 1.0;
+      this.throttledFpsCap = 60;
     }
   }
 
@@ -31,31 +37,42 @@ export class PerformanceManager {
   }
 
   public recordFrame(now: number): number {
-    this.frameTimestamps.push(now);
-    const cutoff = now - 1000;
-    while (this.frameTimestamps.length > 0 && (this.frameTimestamps[0] ?? 0) < cutoff) {
-      this.frameTimestamps.shift();
-    }
-    const fps = this.frameTimestamps.length;
+    const snap = this.monitor.recordFrame(now, this.lastRenderMs);
+    this.currentFps = snap.fps;
 
-    // Adapt preview quality gracefully if browser falls below 24fps in balanced mode
-    if (this.mode === "balanced" && this.frameTimestamps.length >= 10) {
-      if (fps < 22) {
-        this.adaptiveScaleFactor = Math.max(0.65, this.adaptiveScaleFactor - 0.05);
-      } else if (fps > 48 && this.adaptiveScaleFactor < 1.0) {
+    // Adapt preview quality gracefully if render time exceeds budget or FPS dips in balanced mode
+    if (this.mode === "balanced" && snap.fps >= 8) {
+      if (snap.fps < 24 || snap.avgRenderMs > 26) {
+        this.adaptiveScaleFactor = Math.max(0.62, this.adaptiveScaleFactor - 0.04);
+        this.throttledFpsCap = 30;
+      } else if (snap.fps > 45 && snap.avgRenderMs < 14) {
         this.adaptiveScaleFactor = Math.min(1.0, this.adaptiveScaleFactor + 0.04);
+        this.throttledFpsCap = 60;
       }
     }
-    return fps;
+    return snap.fps;
   }
 
-  public getRecommendedPreviewColumns(requestedColumns: number, isDraggingSlider: boolean): number {
+  public getMinFrameIntervalMs(): number {
+    return this.throttledFpsCap <= 30 ? 32 : 0;
+  }
+
+  public getMaxActiveWaves(): number {
+    if (this.mode === "battery-saver") return 3;
+    if (this.throttledFpsCap <= 30) return 5;
+    return 12;
+  }
+
+  public getRecommendedPreviewColumns(
+    requestedColumns: number,
+    isDraggingSlider: boolean,
+  ): number {
     if (this.mode === "battery-saver") {
-      const cap = isDraggingSlider ? 90 : Math.min(requestedColumns, 140);
+      const cap = isDraggingSlider ? 82 : Math.min(requestedColumns, 130);
       return Math.max(24, Math.round(cap));
     }
     if (this.mode === "balanced") {
-      if (isDraggingSlider && requestedColumns > 160) {
+      if (isDraggingSlider && requestedColumns > 150) {
         return Math.round(requestedColumns * 0.65);
       }
       return Math.max(24, Math.round(requestedColumns * this.adaptiveScaleFactor));
@@ -71,7 +88,7 @@ export class PerformanceManager {
     return {
       conversionMs: Number(this.lastConversionMs.toFixed(1)),
       renderMs: Number(this.lastRenderMs.toFixed(1)),
-      fps: this.frameTimestamps.length,
+      fps: this.currentFps,
       workerActive,
       adaptiveScaleFactor: Number(this.adaptiveScaleFactor.toFixed(2)),
       gridCells,

@@ -175,7 +175,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {statusBanner && !errorMessage && (
         <div
           role="status"
-          className="fixed bottom-18 md:bottom-5 right-4 z-50 flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#151821]/95 px-3.5 py-2.5 text-xs text-zinc-100 shadow-2xl backdrop-blur-md"
+          className="fixed bottom-18 md:bottom-5 left-4 sm:left-auto right-4 z-50 flex items-center justify-between gap-2.5 rounded-xl border border-white/15 bg-[#151821]/95 px-3.5 py-2.5 text-xs text-zinc-100 shadow-2xl backdrop-blur-md max-w-[calc(100vw-2rem)] sm:max-w-md"
         >
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
           <span>{statusBanner}</span>
@@ -196,7 +196,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Compact Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-white/[0.08] bg-[#090a0d]/96 backdrop-blur-md md:hidden"
+        className="safe-pb fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-white/[0.08] bg-[#090a0d]/96 backdrop-blur-md md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.href;

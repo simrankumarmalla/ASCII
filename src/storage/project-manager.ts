@@ -1,13 +1,16 @@
 import {
   DEFAULT_ANIMATION_CONFIG,
   DEFAULT_ASCII_SETTINGS,
+  DEFAULT_CHARACTER_MOTION_CONFIG,
   DEFAULT_CURSOR_CONFIG,
   DEFAULT_IMAGE_TRANSFORM,
   DEFAULT_REVEAL_CONFIG,
+  DEFAULT_WAVE_CONFIG,
 } from "@/core/presets";
 import { idbDelete, idbGet, idbGetAll, idbPut } from "@/storage/indexeddb";
 import type {
   AsciiSettings,
+  CharacterMotionConfig,
   CursorConfig,
   FacialAnimationConfig,
   ImageTransform,
@@ -15,6 +18,7 @@ import type {
   RevealConfig,
   SavedProject,
   StylePreset,
+  WaveConfig,
 } from "@/types/ascii";
 
 const AUTOSAVE_DRAFT_ID = "autosave-draft";
@@ -35,6 +39,8 @@ export interface AutosaveDraft {
   transform: ImageTransform;
   revealConfig: RevealConfig;
   cursorConfig: CursorConfig;
+  waveConfig?: WaveConfig;
+  characterMotionConfig?: CharacterMotionConfig;
   animationConfig: FacialAnimationConfig;
   imageMeta: LoadedImageMeta | null;
   imageBlob: Blob | null;
@@ -64,6 +70,8 @@ export async function createOrSaveProject(params: {
   transform: ImageTransform;
   revealConfig: RevealConfig;
   cursorConfig: CursorConfig;
+  waveConfig?: WaveConfig;
+  characterMotionConfig?: CharacterMotionConfig;
   animationConfig: FacialAnimationConfig;
   imageMeta: LoadedImageMeta | null;
   imageBlob: Blob | null;
@@ -83,6 +91,8 @@ export async function createOrSaveProject(params: {
     transform: params.transform,
     revealConfig: params.revealConfig,
     cursorConfig: params.cursorConfig,
+    waveConfig: params.waveConfig,
+    characterMotionConfig: params.characterMotionConfig,
     animationConfig: params.animationConfig,
     imageMeta: params.imageMeta,
     imageBlob: params.imageBlob,
@@ -129,6 +139,8 @@ export function serializeProjectConfig(project: {
   transform: ImageTransform;
   revealConfig: RevealConfig;
   cursorConfig: CursorConfig;
+  waveConfig?: WaveConfig;
+  characterMotionConfig?: CharacterMotionConfig;
   animationConfig: FacialAnimationConfig;
 }): string {
   return JSON.stringify(
@@ -148,6 +160,8 @@ export function parseImportedProjectConfig(rawJson: string): {
   transform: ImageTransform;
   revealConfig: RevealConfig;
   cursorConfig: CursorConfig;
+  waveConfig: WaveConfig;
+  characterMotionConfig: CharacterMotionConfig;
   animationConfig: FacialAnimationConfig;
 } {
   let parsed: unknown;
@@ -172,6 +186,11 @@ export function parseImportedProjectConfig(rawJson: string): {
     transform: { ...DEFAULT_IMAGE_TRANSFORM, ...(obj.transform as Partial<ImageTransform>) },
     revealConfig: { ...DEFAULT_REVEAL_CONFIG, ...(obj.revealConfig as Partial<RevealConfig>) },
     cursorConfig: { ...DEFAULT_CURSOR_CONFIG, ...(obj.cursorConfig as Partial<CursorConfig>) },
+    waveConfig: { ...DEFAULT_WAVE_CONFIG, ...(obj.waveConfig as Partial<WaveConfig>) },
+    characterMotionConfig: {
+      ...DEFAULT_CHARACTER_MOTION_CONFIG,
+      ...(obj.characterMotionConfig as Partial<CharacterMotionConfig>),
+    },
     animationConfig: {
       ...DEFAULT_ANIMATION_CONFIG,
       ...(obj.animationConfig as Partial<FacialAnimationConfig>),

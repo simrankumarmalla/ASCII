@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { AsciiAnimationController } from "@/animation/animation-controller";
 import { useStudio } from "@/context/StudioProvider";
+import { UnifiedPointerController } from "@/interaction/pointer-controller";
 import { computeCanvasLogicalSize } from "@/rendering/canvas-renderer";
 import type { CursorEffectMode, WorkspaceViewMode } from "@/types/ascii";
 
@@ -40,6 +41,10 @@ export function AsciiCanvasViewport({
     triggerRevealPlayback,
     cursorConfig,
     updateCursorConfig,
+    waveConfig,
+    updateWaveConfig,
+    characterMotionConfig,
+    updateCharacterMotionConfig,
     landmarks,
     showLandmarksOverlay,
     performanceManager,
@@ -50,6 +55,7 @@ export function AsciiCanvasViewport({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<AsciiAnimationController | null>(null);
+  const pointerControllerRef = useRef<UnifiedPointerController>(new UnifiedPointerController());
 
   const [viewMode, setViewMode] = useState<WorkspaceViewMode>("ascii");
   const [zoom, setZoom] = useState(1);
@@ -109,6 +115,8 @@ export function AsciiCanvasViewport({
       settings,
       revealConfig,
       cursorConfig,
+      waveConfig,
+      characterMotionConfig,
       zoom: activeZoom,
       landmarks,
       showLandmarksOverlay,
@@ -120,6 +128,8 @@ export function AsciiCanvasViewport({
     settings,
     revealConfig,
     cursorConfig,
+    waveConfig,
+    characterMotionConfig,
     activeZoom,
     landmarks,
     showLandmarksOverlay,
@@ -141,6 +151,8 @@ export function AsciiCanvasViewport({
       settings,
       revealConfig,
       cursorConfig,
+      waveConfig,
+      characterMotionConfig,
       zoom: activeZoom,
       landmarks,
       showLandmarksOverlay,
@@ -150,40 +162,89 @@ export function AsciiCanvasViewport({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealTriggerCount, revealConfig.mode]);
 
-  const toLogicalCanvasCoords = (clientX: number, clientY: number) => {
+  const coordMapper = useMemo(
+    () => ({
+      getLogicalSize: () => logicalSize,
+      getZoom: () => activeZoom,
+    }),
+    [logicalSize, activeZoom],
+  );
+
+  const pointerCallbacks = useMemo(
+    () => ({
+      onWaveTap: (x: number, y: number) => {
+        if (waveConfig.enabled && !effectiveReducedMotion) {
+          controllerRef.current?.triggerWaveAt(x, y, 1.0);
+        }
+      },
+      onWaveTrail: (x: number, y: number) => {
+        if (waveConfig.enabled && waveConfig.trailOnDrag && !effectiveReducedMotion) {
+          controllerRef.current?.triggerWaveAt(x, y, 0.55);
+        }
+      },
+      onPointerHover: (active: boolean, x: number, y: number) => {
+        if (cursorConfig.enabled && !effectiveReducedMotion) {
+          controllerRef.current?.updatePointer(active, x, y);
+        }
+      },
+      onTapExplosion: (x: number, y: number) => {
+        if (
+          cursorConfig.enabled &&
+          !effectiveReducedMotion &&
+          (cursorConfig.mode === "explosion" ||
+            cursorConfig.mode === "ripple" ||
+            cursorConfig.mode === "scattering")
+        ) {
+          controllerRef.current?.triggerExplosion(x, y);
+        }
+      },
+    }),
+    [
+      waveConfig.enabled,
+      waveConfig.trailOnDrag,
+      cursorConfig.enabled,
+      cursorConfig.mode,
+      effectiveReducedMotion,
+    ],
+  );
+
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
-    if (!canvas) return { x: 0, y: 0 };
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = rect.width > 0 ? logicalSize.width / rect.width : 1;
-    const scaleY = rect.height > 0 ? logicalSize.height / rect.height : 1;
-    const x = ((clientX - rect.left) * scaleX) / Math.max(0.1, activeZoom);
-    const y = ((clientY - rect.top) * scaleY) / Math.max(0.1, activeZoom);
-    return { x, y };
+    if (!canvas) return;
+    if (waveConfig.enabled || cursorConfig.enabled) {
+      e.stopPropagation();
+    }
+    pointerControllerRef.current.handlePointerDown(e, canvas, coordMapper);
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (isPanning) return;
-    if (!cursorConfig.enabled) return;
-    const pt = toLogicalCanvasCoords(e.clientX, e.clientY);
-    controllerRef.current?.updatePointer(true, pt.x, pt.y);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    pointerControllerRef.current.handlePointerMove(e, canvas, coordMapper, pointerCallbacks, {
+      allowHover: cursorConfig.enabled,
+      allowDragTrail: waveConfig.enabled && waveConfig.trailOnDrag,
+    });
+  };
+
+  const handleCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    pointerControllerRef.current.handlePointerUp(e, canvas, coordMapper, pointerCallbacks);
+  };
+
+  const handleCanvasPointerCancel = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    pointerControllerRef.current.handlePointerCancel(e, pointerCallbacks);
   };
 
   const handleCanvasPointerLeave = () => {
-    controllerRef.current?.updatePointer(false, 0, 0);
-  };
-
-  const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!cursorConfig.enabled) return;
-    if (cursorConfig.mode === "explosion" || cursorConfig.mode === "ripple" || cursorConfig.mode === "scattering") {
-      const pt = toLogicalCanvasCoords(e.clientX, e.clientY);
-      controllerRef.current?.triggerExplosion(pt.x, pt.y);
-    }
+    pointerControllerRef.current.handlePointerLeave(pointerCallbacks);
   };
 
   const handleContainerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (sliderDraggingRef.current) return;
-    // Pan with Alt+drag, middle click, or when cursor effect is off
-    if (!cursorConfig.enabled || e.button === 1 || e.altKey) {
+    // Pan with Alt+drag, middle click, or when both interactive wave and cursor effects are off
+    if ((!cursorConfig.enabled && !waveConfig.enabled) || e.button === 1 || e.altKey) {
       setIsPanning(true);
       panStartRef.current = {
         x: e.clientX,
@@ -312,6 +373,37 @@ export function AsciiCanvasViewport({
 
             <button
               type="button"
+              onClick={() => updateWaveConfig({ enabled: !waveConfig.enabled })}
+              title="Toggle tap & touch ripple waves"
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                waveConfig.enabled
+                  ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-300"
+                  : "border-white/[0.08] bg-[#090a0d] text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              <span>Tap Wave</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                updateCharacterMotionConfig({
+                  enabled: !characterMotionConfig.enabled,
+                  playing: !characterMotionConfig.enabled ? true : characterMotionConfig.playing,
+                })
+              }
+              title="Cycle actual ASCII characters across portrait"
+              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                characterMotionConfig.enabled
+                  ? "border-emerald-400/60 bg-emerald-500/15 text-emerald-300"
+                  : "border-white/[0.08] bg-[#090a0d] text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              <span>Char Motion</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => updateRevealConfig({ movingFonts: !revealConfig.movingFonts })}
               title="Toggle kinetic moving fonts"
               className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
@@ -324,7 +416,7 @@ export function AsciiCanvasViewport({
               <span>Moving Fonts</span>
             </button>
 
-            {cursorConfig.enabled && (
+            {(cursorConfig.enabled || waveConfig.enabled) && (
               <button
                 type="button"
                 onClick={() => controllerRef.current?.triggerReassembly()}
@@ -402,7 +494,7 @@ export function AsciiCanvasViewport({
         onPointerMove={handleContainerPointerMove}
         onPointerUp={handleContainerPointerUp}
         onPointerCancel={handleContainerPointerUp}
-        className={`relative flex-1 min-h-[380px] sm:min-h-[520px] overflow-hidden select-none ${
+        className={`relative flex-1 min-h-[260px] sm:min-h-[420px] lg:min-h-[520px] overflow-hidden select-none ${
           settings.transparentBackground ? "checkerboard-bg" : "bg-[#040507]"
         } ${isPanning ? "cursor-grabbing" : cursorConfig.enabled ? "cursor-crosshair" : "cursor-grab"}`}
       >
@@ -433,9 +525,11 @@ export function AsciiCanvasViewport({
               </span>
               <canvas
                 ref={canvasRef}
+                onPointerDown={handleCanvasPointerDown}
                 onPointerMove={handleCanvasPointerMove}
+                onPointerUp={handleCanvasPointerUp}
+                onPointerCancel={handleCanvasPointerCancel}
                 onPointerLeave={handleCanvasPointerLeave}
-                onClick={handleCanvasClick}
                 style={{
                   width: `${logicalSize.width}px`,
                   height: `${logicalSize.height}px`,
@@ -443,6 +537,7 @@ export function AsciiCanvasViewport({
                   maxHeight: "100%",
                   objectFit: "contain",
                 }}
+                className={waveConfig.enabled || cursorConfig.enabled ? "touch-canvas-stage" : ""}
               />
             </div>
           </div>
@@ -462,9 +557,16 @@ export function AsciiCanvasViewport({
             />
           </div>
         ) : viewMode === "slider" ? (
-          <div className="relative flex h-full w-full items-center justify-center p-4">
+          <div className="relative flex h-full w-full items-center justify-center p-2 sm:p-4 touch-canvas-stage">
             <div
-              className="relative flex items-center justify-center"
+              className="relative flex items-center justify-center max-w-full"
+              onPointerDown={(e) => {
+                if (!containerRef.current) return;
+                sliderDraggingRef.current = true;
+                const rect = containerRef.current.getBoundingClientRect();
+                const pct = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+                setSliderPos(Math.min(98, Math.max(2, pct)));
+              }}
               style={{
                 width: `${logicalSize.width}px`,
                 height: `${logicalSize.height}px`,
@@ -473,13 +575,16 @@ export function AsciiCanvasViewport({
             >
               <canvas
                 ref={canvasRef}
+                onPointerDown={handleCanvasPointerDown}
                 onPointerMove={handleCanvasPointerMove}
+                onPointerUp={handleCanvasPointerUp}
+                onPointerCancel={handleCanvasPointerCancel}
                 onPointerLeave={handleCanvasPointerLeave}
-                onClick={handleCanvasClick}
                 style={{
                   width: `${logicalSize.width}px`,
                   height: `${logicalSize.height}px`,
                 }}
+                className={waveConfig.enabled || cursorConfig.enabled ? "touch-canvas-stage" : ""}
               />
               {/* Clipped original overlay on the left side of slider */}
               <div
@@ -511,9 +616,9 @@ export function AsciiCanvasViewport({
                   sliderDraggingRef.current = true;
                 }}
                 style={{ left: `${sliderPos}%` }}
-                className="absolute inset-y-0 z-20 w-0.5 -translate-x-1/2 bg-cyan-400 cursor-ew-resize"
+                className="touch-canvas-stage absolute inset-y-0 z-20 w-0.5 -translate-x-1/2 bg-cyan-400 cursor-ew-resize"
               >
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-cyan-300 bg-black/90 text-[10px] font-bold text-cyan-300 shadow-lg">
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border border-cyan-300 bg-black/90 text-xs font-bold text-cyan-300 shadow-lg">
                   ↔
                 </div>
               </div>
@@ -522,7 +627,7 @@ export function AsciiCanvasViewport({
         ) : (
           /* Standard Interactive ASCII Canvas */
           <div
-            className="flex h-full w-full items-center justify-center p-4"
+            className="flex h-full w-full items-center justify-center p-2 sm:p-4"
             style={{
               transform: `translate(${pan.x}px, ${pan.y}px)`,
             }}
@@ -530,14 +635,18 @@ export function AsciiCanvasViewport({
             <canvas
               ref={canvasRef}
               data-testid="ascii-output-canvas"
+              onPointerDown={handleCanvasPointerDown}
               onPointerMove={handleCanvasPointerMove}
+              onPointerUp={handleCanvasPointerUp}
+              onPointerCancel={handleCanvasPointerCancel}
               onPointerLeave={handleCanvasPointerLeave}
-              onClick={handleCanvasClick}
               style={{
                 width: `${logicalSize.width}px`,
                 height: `${logicalSize.height}px`,
               }}
-              className="rounded shadow-2xl"
+              className={`rounded shadow-2xl ${
+                waveConfig.enabled || cursorConfig.enabled ? "touch-canvas-stage" : ""
+              }`}
             />
           </div>
         )}

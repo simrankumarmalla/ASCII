@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import {
+  Activity,
   Cpu,
   Lock,
   Settings as SettingsIcon,
@@ -15,16 +16,42 @@ import {
   disableWorkspaceLock,
 } from "@/storage/security-lock";
 import type { PerformanceMode } from "@/types/ascii";
+import { detectDeviceCapabilities } from "@/utils/device-capabilities";
 
+const emptySubscribe = () => () => undefined;
+const getServerSnapshot = () => null;
 export default function SettingsPage() {
   const {
     appSettings,
     updateAppSettings,
+    performanceManager,
+    perfStats,
     securityConfig,
     setSecurityConfig,
     lockWorkspaceNow,
     setStatusBanner,
   } = useStudio();
+
+  const capabilities = useSyncExternalStore(
+    emptySubscribe,
+    detectDeviceCapabilities,
+    getServerSnapshot,
+  );
+  const [liveStats, setLiveStats] = useState(perfStats);
+
+  useEffect(() => {
+    const sync = () => {
+      setLiveStats(
+        performanceManager.getStats(perfStats.workerActive, perfStats.gridCells),
+      );
+    };
+    const t0 = setTimeout(sync, 0);
+    const id = setInterval(sync, 800);
+    return () => {
+      clearTimeout(t0);
+      clearInterval(id);
+    };
+  }, [performanceManager, perfStats.workerActive, perfStats.gridCells]);
 
   const [pinInput, setPinInput] = useState("");
   const [shortcutInput, setShortcutInput] = useState(securityConfig.unlockShortcut);
@@ -206,6 +233,51 @@ export default function SettingsPage() {
           <strong className="text-emerald-300">100% Local Processing:</strong> ASCII STUDIO
           performs all image decoding, conversion, skin-tone adjustments, animations, and
           exports directly on your device. Zero accounts, zero analytics, and zero server uploads.
+        </div>
+      </section>
+
+      {/* Browser Capabilities & Real Performance Diagnostics */}
+      <section className="rounded-2xl border border-slate-800 bg-[#0b0e14] p-5 space-y-4 text-xs">
+        <div className="flex items-center gap-2">
+          <Activity className="h-4 w-4 text-cyan-400" />
+          <h2 className="text-sm font-semibold text-zinc-100">
+            Browser Capabilities & Measured Performance
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          {[
+            { label: "Pointer Events", ok: capabilities?.pointerEvents ?? false },
+            { label: "Canvas 2D", ok: capabilities?.canvas2d ?? false },
+            { label: "Web Workers", ok: capabilities?.webWorkers ?? false },
+            { label: "OffscreenCanvas", ok: capabilities?.offscreenCanvas ?? false },
+            { label: "WebGL", ok: capabilities?.webGL ?? false },
+            { label: "WebGPU", ok: capabilities?.webGPU ?? false },
+            { label: "IndexedDB", ok: capabilities?.indexedDB ?? false },
+            { label: "Camera Capture", ok: capabilities?.cameraCaptureSupported ?? false },
+          ].map((cap) => (
+            <div
+              key={cap.label}
+              className="flex items-center justify-between rounded-lg border border-white/[0.08] bg-[#101217] px-2.5 py-2"
+            >
+              <span className="text-zinc-300 truncate pr-2">{cap.label}</span>
+              <span
+                className={`shrink-0 font-mono-studio text-[10px] font-semibold ${
+                  !capabilities ? "text-zinc-500" : cap.ok ? "text-emerald-400" : "text-zinc-500"
+                }`}
+              >
+                {!capabilities ? "Checking" : cap.ok ? "Supported" : "Fallback"}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap gap-3 rounded-lg border border-white/[0.07] bg-black/40 px-3 py-2.5 font-mono-studio text-[11px] text-zinc-300">
+          <span>Convert: {liveStats.conversionMs}ms</span>
+          <span>Frame Render: {liveStats.renderMs}ms</span>
+          <span>FPS: {liveStats.fps || "Idle"}</span>
+          <span>Scale: {Math.round(liveStats.adaptiveScaleFactor * 100)}%</span>
+          <span>CPU Cores: {capabilities?.hardwareConcurrency ?? "-"}</span>
         </div>
       </section>
 

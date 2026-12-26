@@ -17,6 +17,7 @@ import { ExportModal } from "@/components/controls/ExportModal";
 import { PresetGalleryModal } from "@/components/controls/PresetGalleryModal";
 import { BatchQueueBar } from "@/components/editor/BatchQueueBar";
 import { EditorControlsSidebar } from "@/components/editor/EditorControlsSidebar";
+import { MobileEditor } from "@/components/mobile/MobileEditor";
 import { AsciiCanvasViewport } from "@/components/preview/AsciiCanvasViewport";
 import { FullscreenAsciiModal } from "@/components/preview/FullscreenAsciiModal";
 import { ImageTransformModal } from "@/components/upload/ImageTransformModal";
@@ -68,7 +69,7 @@ export default function EditorPage() {
             value={projectName}
             onChange={(e) => setProjectName(e.target.value)}
             aria-label="Project title"
-            className="w-40 sm:w-52 rounded-lg border border-white/[0.08] bg-[#090a0d] px-2.5 py-1.5 text-xs font-medium text-zinc-100 focus:border-cyan-400 focus:outline-none"
+            className="flex-1 min-w-[120px] sm:flex-none sm:w-52 rounded-lg border border-white/[0.08] bg-[#090a0d] px-2.5 py-1.5 text-xs font-medium text-zinc-100 focus:border-cyan-400 focus:outline-none"
           />
 
           <input
@@ -187,9 +188,19 @@ export default function EditorPage() {
           <PhotoImportZone />
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_360px] items-start">
-          <AsciiCanvasViewport onOpenFullscreen={() => setFullscreenOpen(true)} />
-          <EditorControlsSidebar onOpenPresets={() => setPresetsOpen(true)} />
+        <div className="grid gap-3 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_360px] items-start">
+          <div className="space-y-3 min-w-0">
+            <MobileEditor
+              onOpenPresets={() => setPresetsOpen(true)}
+              onOpenExport={() => setExportOpen(true)}
+              onOpenFullscreen={() => setFullscreenOpen(true)}
+            >
+              <AsciiCanvasViewport onOpenFullscreen={() => setFullscreenOpen(true)} />
+            </MobileEditor>
+          </div>
+          <div className="hidden lg:block">
+            <EditorControlsSidebar onOpenPresets={() => setPresetsOpen(true)} />
+          </div>
         </div>
       )}
 

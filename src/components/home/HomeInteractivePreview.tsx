@@ -11,7 +11,9 @@ import {
   DEFAULT_ASCII_SETTINGS,
   DEFAULT_CURSOR_CONFIG,
   DEFAULT_REVEAL_CONFIG,
+  DEFAULT_WAVE_CONFIG,
 } from "@/core/presets";
+import { UnifiedPointerController } from "@/interaction/pointer-controller";
 import { computeCanvasLogicalSize } from "@/rendering/canvas-renderer";
 import { BUILTIN_SAMPLES } from "@/utils/sample-generator";
 
@@ -30,6 +32,7 @@ export function HomeInteractivePreview() {
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const controllerRef = useRef<AsciiAnimationController | null>(null);
+  const pointerCtrlRef = useRef<UnifiedPointerController>(new UnifiedPointerController());
 
   const [selectedPresetId, setSelectedPresetId] = useState("classic-monochrome");
   const [sourcePixels, setSourcePixels] = useState<{
@@ -129,6 +132,7 @@ export function HomeInteractivePreview() {
         radius: 105,
         intensity: 0.85,
       },
+      waveConfig: DEFAULT_WAVE_CONFIG,
       zoom: 1,
       performanceManager,
       reducedMotion: effectiveReducedMotion,
@@ -145,7 +149,7 @@ export function HomeInteractivePreview() {
     <div className="rounded-2xl border border-white/[0.08] bg-[#101217] overflow-hidden shadow-2xl">
       {/* Preview Chrome */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] bg-[#14171f] px-3.5 py-2.5">
-        <div className="flex items-center gap-1.5 overflow-x-auto">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
           {featuredPresets.map((preset) => {
             const active = preset.id === activePreset.id;
             return (
@@ -180,28 +184,49 @@ export function HomeInteractivePreview() {
         {grid ? (
           <canvas
             ref={canvasRef}
+            onPointerDown={(e) => {
+              if (!canvasRef.current) return;
+              pointerCtrlRef.current.handlePointerDown(e, canvasRef.current, {
+                getLogicalSize: () => logical,
+                getZoom: () => 1,
+              });
+            }}
             onPointerMove={(e) => {
               if (!canvasRef.current) return;
-              const rect = canvasRef.current.getBoundingClientRect();
-              const sx = rect.width > 0 ? logical.width / rect.width : 1;
-              const sy = rect.height > 0 ? logical.height / rect.height : 1;
-              controllerRef.current?.updatePointer(
-                true,
-                (e.clientX - rect.left) * sx,
-                (e.clientY - rect.top) * sy,
+              pointerCtrlRef.current.handlePointerMove(
+                e,
+                canvasRef.current,
+                { getLogicalSize: () => logical, getZoom: () => 1 },
+                {
+                  onWaveTap: (x, y) => controllerRef.current?.triggerWaveAt(x, y, 1.0),
+                  onWaveTrail: (x, y) => controllerRef.current?.triggerWaveAt(x, y, 0.55),
+                  onPointerHover: (active, x, y) => controllerRef.current?.updatePointer(active, x, y),
+                },
+                { allowHover: true, allowDragTrail: true },
               );
             }}
-            onPointerLeave={() => controllerRef.current?.updatePointer(false, 0, 0)}
-            onClick={(e) => {
+            onPointerUp={(e) => {
               if (!canvasRef.current) return;
-              const rect = canvasRef.current.getBoundingClientRect();
-              const sx = rect.width > 0 ? logical.width / rect.width : 1;
-              const sy = rect.height > 0 ? logical.height / rect.height : 1;
-              controllerRef.current?.triggerExplosion(
-                (e.clientX - rect.left) * sx,
-                (e.clientY - rect.top) * sy,
+              pointerCtrlRef.current.handlePointerUp(
+                e,
+                canvasRef.current,
+                { getLogicalSize: () => logical, getZoom: () => 1 },
+                {
+                  onWaveTap: (x, y) => controllerRef.current?.triggerWaveAt(x, y, 1.0),
+                  onWaveTrail: () => undefined,
+                  onPointerHover: (active, x, y) => controllerRef.current?.updatePointer(active, x, y),
+                  onTapExplosion: (x, y) => controllerRef.current?.triggerExplosion(x, y),
+                },
               );
             }}
+            onPointerCancel={(e) =>
+              pointerCtrlRef.current.handlePointerCancel(e, {
+                onWaveTap: () => undefined,
+                onWaveTrail: () => undefined,
+                onPointerHover: (active, x, y) => controllerRef.current?.updatePointer(active, x, y),
+              })
+            }
+            onPointerLeave={() => controllerRef.current?.updatePointer(false, 0, 0)}
             style={{
               width: `${logical.width}px`,
               height: `${logical.height}px`,
@@ -209,7 +234,7 @@ export function HomeInteractivePreview() {
               maxHeight: "400px",
               objectFit: "contain",
             }}
-            className="cursor-crosshair rounded"
+            className="touch-canvas-stage cursor-crosshair rounded"
           />
         ) : (
           <div className="h-[340px] w-full animate-pulse rounded-lg bg-white/[0.03]" />
@@ -217,7 +242,7 @@ export function HomeInteractivePreview() {
 
         <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full border border-white/10 bg-black/75 px-2.5 py-1 text-[10px] text-zinc-400 backdrop-blur-sm">
           <MousePointerClick className="h-3 w-3 text-cyan-400" />
-          <span>Move cursor or click to interact</span>
+          <span>Tap, drag, or move cursor to interact</span>
         </div>
       </div>
     </div>

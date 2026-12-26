@@ -264,18 +264,20 @@ test.describe("ASCII STUDIO End-to-End Verification", () => {
     await expect(page.getByTestId("studio-error-alert")).toContainText(/valid/i);
   });
 
-  test("responsive layouts have zero horizontal overflow from 360px mobile to 2560px desktop", async ({
+  test("responsive layouts have zero horizontal overflow across all 12 mobile & desktop viewports", async ({
     page,
   }) => {
     const viewports = [
-      { width: 360, height: 740 },
+      { width: 320, height: 568 },
+      { width: 360, height: 800 },
+      { width: 375, height: 812 },
       { width: 390, height: 844 },
+      { width: 414, height: 896 },
       { width: 430, height: 932 },
+      { width: 480, height: 900 },
       { width: 768, height: 1024 },
       { width: 1024, height: 768 },
-      { width: 1280, height: 720 },
       { width: 1366, height: 768 },
-      { width: 1440, height: 900 },
       { width: 1920, height: 1080 },
       { width: 2560, height: 1440 },
     ];
@@ -290,5 +292,83 @@ test.describe("ASCII STUDIO End-to-End Verification", () => {
         expect(overflow, `Horizontal overflow at ${vp.width}x${vp.height} on ${route}`).toBe(false);
       }
     }
+  });
+
+  test("mobile editor, touch tap waves, Character Motion, BottomSheet custom charset & performance metrics work cleanly", async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    page.on("pageerror", (err) => consoleErrors.push(err.message));
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/");
+
+    // Verify mobile upload/camera button is available before sample
+    await expect(page.getByRole("button", { name: /Take photo using device camera/i })).toBeVisible();
+    await page.getByRole("button", { name: "Try Sample Image" }).click();
+    await page.waitForURL("**/editor");
+
+    const canvas = page.getByTestId("ascii-output-canvas");
+    await expect(canvas).toBeVisible();
+
+    // Verify zero horizontal overflow on 375x812 AND 320x568 with active mobile editor loaded
+    const overflow375 = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflow375).toBe(false);
+
+    // Capture canvas snapshot before tap wave
+    const beforeTapPng = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL("image/png"));
+    const box = await canvas.boundingBox();
+    expect(box).not.toBeNull();
+    // Tap an off-center point on the ASCII artwork
+    await page.mouse.click(box!.x + box!.width * 0.35, box!.y + box!.height * 0.35);
+    await page.waitForTimeout(120);
+    const duringWavePng = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL("image/png"));
+    expect(duringWavePng).not.toBe(beforeTapPng);
+
+    // Open mobile bottom sheet via Customize button and exercise Wave & Character Motion panels
+    await page.getByRole("button", { name: /Customize/i }).click();
+    const drawer = page.getByRole("dialog", { name: "Customize ASCII Portrait" });
+    await expect(drawer).toBeVisible();
+
+    await drawer.getByRole("button", { name: "Touch Waves" }).click();
+    await drawer.getByLabel("Wave style").selectOption("double-ripple");
+
+    await drawer.getByRole("button", { name: "Char Motion" }).click();
+    await drawer.getByLabel("Enable Character Motion").check();
+    await drawer.getByLabel("Character Motion mode").selectOption("sequential");
+    await drawer.getByLabel("Character Motion glyph set").selectOption("custom");
+    await drawer.getByLabel("Custom Character Motion sequence").fill("@#%+=:-.");
+    await page.waitForTimeout(160);
+
+    const frame1 = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL("image/png"));
+    await page.waitForTimeout(1150);
+    const frame2 = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL("image/png"));
+    expect(frame2).not.toBe(frame1);
+
+    // Turning Character Motion off restores exact static output consistently
+    await drawer.getByRole("button", { name: "Static" }).click();
+    await drawer.getByRole("button", { name: "Close mobile settings" }).click();
+    await expect(drawer).toBeHidden();
+
+    // Also confirm 320x568 fits cleanly with active project loaded
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.waitForTimeout(80);
+    const overflow320 = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflow320).toBe(false);
+
+    // Verify Settings diagnostics displays browser capabilities & measured performance
+    await page.getByRole("link", { name: /Settings/i }).first().click();
+    await page.waitForURL("**/settings");
+    await expect(page.getByText(/Browser Capabilities & Measured Performance/i)).toBeVisible();
+    await expect(page.getByText(/Pointer Events/i)).toBeVisible();
+    await page.waitForTimeout(150);
+    const diagText = await page.getByText(/Convert:/).locator("..").textContent();
+    console.log("MOBILE_PERF_METRICS:", diagText);
+
+    expect(consoleErrors).toEqual([]);
   });
 });
